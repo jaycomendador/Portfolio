@@ -65,6 +65,32 @@
 @media(max-width:600px){.portfolio-certificate-card.certificate-text-card{min-height:0;padding:17px}.certificate-modal-backdrop{padding:10px}.certificate-modal{max-height:calc(100dvh - 20px);border-radius:12px}.certificate-modal>header{padding:15px}.certificate-modal>header h2{font-size:16px}.certificate-modal-content{padding:8px}.certificate-modal-content iframe{height:68vh}.certificate-modal>footer{padding:12px 15px}}
 @media(prefers-reduced-motion:reduce){.certificate-modal{animation:none}.certificate-text-card{transition:none}}
 
+/* Full certificate viewer. Keep image proportions intact and scroll the canvas when zoomed. */
+.portfolio-page .certificate-modal-backdrop{padding:clamp(12px,3vw,32px);background:#000d;animation:certificate-backdrop-in .2s ease-out both}
+.portfolio-page .certificate-modal{width:min(1040px,100%);height:min(820px,calc(100dvh - 64px));max-height:calc(100dvh - 64px);grid-template-rows:auto minmax(0,1fr) auto;border:1px solid #383838;border-radius:8px;background:#101010;box-shadow:0 24px 72px #0009;animation:certificate-modal-in .24s cubic-bezier(.2,.8,.2,1) both}
+.portfolio-page .certificate-modal>header{align-items:center;padding:16px 20px;border-color:#292929}
+.portfolio-page .certificate-modal>header h2{color:#f2f2f2;font:600 clamp(16px,2vw,20px)/1.3 IBM Plex Sans,sans-serif}
+.portfolio-page .certificate-modal>header p:last-child{color:#aaa;line-height:1.5}
+.portfolio-page .certificate-modal>header button{width:38px;height:38px;flex:none;border:1px solid #444;border-radius:4px;background:#181818;color:#eee;cursor:pointer}
+.portfolio-page .certificate-modal>header button:hover{border-color:#888;background:#222}
+.portfolio-page .certificate-modal>header button:focus-visible,.portfolio-page .certificate-zoom-button:focus-visible,.portfolio-page .certificate-modal>footer a:focus-visible{outline:2px solid #eee;outline-offset:3px}
+.portfolio-page .certificate-modal-content{min-height:0;overflow:auto;overscroll-behavior:contain;padding:20px;background:#080808}
+.portfolio-page .certificate-modal-content img{width:auto;height:auto;max-width:100%;max-height:100%;object-fit:contain}
+.portfolio-page .certificate-modal-content.is-zoomed{place-items:start center}
+.portfolio-page .certificate-modal-content iframe{width:min(100%,900px);height:100%;min-height:360px;background:#fff}
+.portfolio-page .certificate-modal>footer{align-items:center;justify-content:flex-end;min-height:58px;padding:10px 20px;border-color:#292929}
+.portfolio-page .certificate-modal>footer a{color:#ddd}
+.portfolio-page .certificate-zoom-button{min-height:34px;padding:0 12px;border:1px solid #444;border-radius:4px;background:#181818;color:#eee;font:600 11px 'IBM Plex Sans',sans-serif;cursor:pointer}
+.portfolio-page .certificate-zoom-button:hover{border-color:#888;background:#222}
+.portfolio-page .certificate-modal-backdrop.is-closing{animation:certificate-backdrop-out .18s ease-in both}
+.portfolio-page .certificate-modal.is-closing{animation:certificate-modal-out .18s ease-in both}
+@keyframes certificate-backdrop-in{from{opacity:0}to{opacity:1}}
+@keyframes certificate-backdrop-out{from{opacity:1}to{opacity:0}}
+@keyframes certificate-modal-in{from{opacity:0;transform:translateY(8px) scale(.99)}to{opacity:1;transform:none}}
+@keyframes certificate-modal-out{from{opacity:1;transform:none}to{opacity:0;transform:translateY(6px) scale(.99)}}
+@media(max-width:600px){.portfolio-page .certificate-modal-backdrop{padding:8px}.portfolio-page .certificate-modal{height:calc(100dvh - 16px);max-height:calc(100dvh - 16px);border-radius:6px}.portfolio-page .certificate-modal>header{padding:13px}.portfolio-page .certificate-modal-content{padding:10px}.portfolio-page .certificate-modal-content img{max-height:100%}.portfolio-page .certificate-modal-content iframe{height:100%;min-height:300px}.portfolio-page .certificate-modal>footer{min-height:52px;padding:9px 13px}}
+@media(prefers-reduced-motion:reduce){.portfolio-page .certificate-modal-backdrop,.portfolio-page .certificate-modal,.portfolio-page .certificate-modal-backdrop.is-closing,.portfolio-page .certificate-modal.is-closing{animation:none}}
+
 .portfolio-page .certificate-text-card .certificate-text-kicker,.portfolio-page .certificate-text-open,.portfolio-page .certificate-text-issuer{color:#ccc!important}
 .portfolio-page .certificate-modal,.portfolio-page .certificate-modal-backdrop,.portfolio-page .certificate-modal-content{border-color:#333!important;background:#101010!important;color:#eee!important;box-shadow:none!important;backdrop-filter:none!important}
 .portfolio-page .certificate-modal>header,.portfolio-page .certificate-modal>footer{border-color:#333!important}
