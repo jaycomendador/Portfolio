@@ -17,7 +17,7 @@ function answerFromPortfolio(question, portfolio) {
   const wantsOverview = /all|everything|tell me|what do you know|information/.test(query);
 
   if (wantsAbout || wantsOverview || (!wantsProjects && !wantsSkills && !wantsCertificates && !wantsContact && !wantsSocial && !wantsStats && !wantsServices && !projectMatch)) {
-    sections.push(`${portfolio.fullName || 'Jay Comendador'} is a ${portfolio.role || 'Frontend Developer'}${portfolio.location ? ` based in ${portfolio.location}` : ''}.${portfolio.experience ? ` He has ${portfolio.experience} of experience.` : ''} ${portfolio.about || portfolio.intro || ''}`);
+    sections.push(`${portfolio.fullName || 'Jay Comendador'} is a ${portfolio.role || 'Full Stack Developer'}${portfolio.location ? ` based in ${portfolio.location}` : ''}.${portfolio.experience ? ` He has ${portfolio.experience} of experience.` : ''} ${portfolio.about || portfolio.intro || ''}`);
   }
   if (wantsProjects || projectMatch || wantsOverview) {
     const matchingProjects = projectMatch ? [projectMatch] : portfolio.projects;

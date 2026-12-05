@@ -1,7 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
-import { ArrowRight, Atom, Award, BriefcaseBusiness, Braces, ChevronRight, Code2, Coffee, Database, ExternalLink, FileText, GitBranch, Globe2, Layers, LayoutDashboard, Leaf, Menu, Palette, PanelsTopLeft, Phone, Server, UsersRound, X, Monitor, Smartphone, PenTool } from 'lucide-react';
-import GitHubContributions from './components/GitHubContributions';
+import { ArrowLeft, ArrowRight, Atom, Award, BriefcaseBusiness, Braces, ChevronRight, Code2, Coffee, Database, ExternalLink, FileText, GitBranch, Globe2, Layers, LayoutDashboard, Leaf, Menu, Palette, PanelsTopLeft, Phone, Server, UsersRound, X, Monitor, Smartphone, PenTool } from 'lucide-react';
 import ElectricLogo from './components/ElectricLogo';
 import { fetchPortfolioRecord, loadCertificates, loadPortfolioContent, loadProjects, mergeCertificateDefaults, mergeProjectDefaults, saveCertificates, savePortfolioContent, saveProjects } from './dashboard/portfolioContent';
 
@@ -17,13 +16,6 @@ const skillIconMap = {
   MySQL: [Database, '#00758f'], PHP: [Code2, '#777bb4'], MongoDB: [Leaf, '#47a248'], 'MERN Stack': [Layers, '#8b5cf6'],
   Figma: [Palette, '#f24e1e'], 'Git/GitHub': [GitBranch, '#f05032'],
 };
-const projectStoryCopy = {
-  'alerto-calbayog': { focus: 'PUBLIC SAFETY · EMERGENCY RESPONSE', summary: 'An emergency response system for Calbayog. This case study presents your work on a local public safety product.' },
-  'fpop-healthhub': { focus: 'HEALTHCARE · CLINIC MANAGEMENT', summary: 'A clinic management platform for FPOP HealthHub, focused on bringing clinic services into a clear digital experience.' },
-  'ligtas-calbayog': { focus: 'COMMUNITY · PUBLIC SAFETY', summary: 'A Calbayog safety project that brings your community focused product work into the spotlight.' },
-  ayeskeopi: { focus: 'FOOD & DRINK · ONLINE ORDERING', summary: 'A coffee ordering system for Ayskeopi, shaped around a simple digital ordering experience.' },
-  crms: { focus: 'OPERATIONS · ROOM MAINTENANCE', summary: 'A room maintenance system that showcases your work building tools for day to day operations.' },
-};
 function TechIcon({ name }) { const [Icon, color] = skillIconMap[name] || [Code2, '#9aa8bb']; return <span className="arsenal-item-icon" style={{ '--skill-icon-color': color } as CSSProperties} aria-hidden="true"><Icon size={15} strokeWidth={2.2} /></span>; }
 function AnimatedName({ name }: { name: string }) { return <span className="interactive-name" tabIndex={0} aria-label={name}>{Array.from(name).map((letter, index) => <span className="interactive-name-letter" key={`${letter}-${index}`} style={{ '--glyph-index': index } as CSSProperties} aria-hidden="true">{letter === ' ' ? '\u00a0' : letter}</span>)}</span>; }
 
@@ -37,18 +29,46 @@ export default function App() {
   const [projects, setProjects] = useState(loadProjects);
   const [certificates, setCertificates] = useState(loadCertificates);
   const [selectedCertificate, setSelectedCertificate] = useState(null);
+  const [certificateZoomed, setCertificateZoomed] = useState(false);
+  const [certificateClosing, setCertificateClosing] = useState(false);
   const [selectedProject, setSelectedProject] = useState(null);
+  const projectsSliderRef = useRef<HTMLDivElement | null>(null);
+  const certificateDialogRef = useRef<HTMLElement | null>(null);
+  const certificateCloseButtonRef = useRef<HTMLButtonElement | null>(null);
+  const certificateTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const certificateCloseTimerRef = useRef<number | undefined>(undefined);
+  const closeCertificateRef = useRef<() => void>(() => {});
+  const closeCertificate = () => {
+    if (!selectedCertificate || certificateClosing) return;
+    setCertificateClosing(true);
+    certificateCloseTimerRef.current = window.setTimeout(() => {
+      setSelectedCertificate(null);
+      setCertificateClosing(false);
+      setCertificateZoomed(false);
+    }, 180);
+  };
+  useEffect(() => { closeCertificateRef.current = closeCertificate; });
+  const slideProjects = (direction: number) => {
+    const slider = projectsSliderRef.current;
+    if (!slider) return;
+    const cardWidth = slider.querySelector<HTMLElement>('.project-text-row')?.getBoundingClientRect().width || slider.clientWidth;
+    const gap = Number.parseFloat(getComputedStyle(slider).columnGap) || 0;
+    slider.scrollBy({ left: direction * (cardWidth + gap), behavior: 'smooth' });
+  };
   useEffect(() => {
     let revealTimer: number;
+    const loadingStartedAt = performance.now();
+    const minimumLoadingTime = 2300;
     const finishLoading = () => {
       window.clearTimeout(revealTimer);
-      revealTimer = window.setTimeout(() => setIsLoading(false), 450);
+      const remainingTime = Math.max(0, minimumLoadingTime - (performance.now() - loadingStartedAt));
+      revealTimer = window.setTimeout(() => setIsLoading(false), remainingTime);
     };
     if (document.readyState === 'complete') {
-      revealTimer = window.setTimeout(() => setIsLoading(false), 650);
+      finishLoading();
     } else {
       window.addEventListener('load', finishLoading, { once: true });
-      revealTimer = window.setTimeout(() => setIsLoading(false), 1800);
+      revealTimer = window.setTimeout(() => setIsLoading(false), minimumLoadingTime);
     }
     return () => {
       window.clearTimeout(revealTimer);
@@ -93,7 +113,7 @@ export default function App() {
     return () => observer.disconnect();
   }, []);
   useEffect(() => {
-    const sections = ['home', 'about', 'team', 'services', 'works', 'stories', 'skills', 'journey', 'connect'].map((id) => document.getElementById(id)).filter(Boolean);
+  const sections = ['home', 'about', 'services', 'works', 'skills', 'connect'].map((id) => document.getElementById(id)).filter(Boolean);
     const observer = new IntersectionObserver((entries) => {
       const visible = entries.filter((entry) => entry.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
       if (visible) setActiveSection(visible.target.id);
@@ -107,6 +127,39 @@ export default function App() {
     window.addEventListener('keydown', closeOnEscape);
     return () => window.removeEventListener('keydown', closeOnEscape);
   }, [selectedProject]);
+  useEffect(() => {
+    if (!selectedCertificate) return undefined;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    certificateCloseButtonRef.current?.focus();
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeCertificateRef.current();
+        return;
+      }
+      if (event.key === 'Tab') {
+        const focusable = certificateDialogRef.current?.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], iframe') || [];
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (!first || !last) return;
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+    };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', closeOnEscape);
+      window.clearTimeout(certificateCloseTimerRef.current);
+      certificateTriggerRef.current?.focus();
+    };
+  }, [selectedCertificate]);
   useEffect(() => {
     const scene = document.querySelector<HTMLElement>('.portfolio-world');
     if (!scene || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
@@ -128,14 +181,12 @@ export default function App() {
       scene.removeEventListener('pointerleave', reset);
     };
   }, []);
-  const links = [['Home', '#home'], ['About', '#about'], ['Team', '#team'], ['Projects', '#works'], ['Experience', '#journey'], ['Blog', '#stories'], ['Contact', '#connect']];
+  const links = [['Home', '#home'], ['About', '#about'], ['Projects', '#works'], ['Certificates', '#certificates'], ['Contact', '#connect']];
   const frontendSkills = ['HTML5', 'CSS3', 'React.js', 'React Native'];
   const professionalSkills = ['Figma', 'Git/GitHub'];
   const fullStackSkills = ['MERN Stack'];
   const backendSkills = ['Node.js', 'REST APIs', 'MySQL', 'PHP', 'MongoDB'];
   const projectsWithImages = projects.filter((project) => typeof project.image === 'string' && project.image.trim().length > 0);
-  const featuredStories = ['ligtas-calbayog', 'crms'].map((id) => projectsWithImages.find((project) => project.id === id)).filter(Boolean);
-  const getProjectStory = (project) => projectStoryCopy[project.id] || { focus: project.technologies || 'PRODUCT STORY', summary: project.detail || `${project.name} — project overview and product work.` };
   const clientCount = Math.max(0, Number.parseInt(portfolioContent.clients, 10) || 0);
   const deployedWebsiteCount = projects.filter((project) => typeof project?.status === 'string' && project.status.toLowerCase() === 'live' && /^https?:\/\//i.test(project.url || '')).length;
   const programmingLanguages = Object.entries({ Java: 50, Python: 50, ...portfolioContent.programmingLanguageLevels });
@@ -145,9 +196,9 @@ export default function App() {
   const arsenalLevels = { 'MERN Stack': 70, HTML5: 85, CSS3: 80, 'React.js': 70, 'Node.js': 65, 'React Native': 50, 'REST APIs': 50, 'Git/GitHub': 46, Figma: 49, MySQL: 80, PHP: 55, MongoDB: 70, ...portfolioContent.arsenalLevels };
   return (
     <main className={darkMode ? 'portfolio-page dark-mode' : 'portfolio-page'} aria-busy={isLoading}>
-      {isLoading && <div className="portfolio-loader" role="status" aria-label="Loading portfolio"><div className="portfolio-loader-icon"><Atom size={28} strokeWidth={1.4} /></div><span className="portfolio-loader-label">JAY COMENDADOR</span><strong>Loading portfolio</strong><div className="portfolio-loader-track" aria-hidden="true"><span /></div></div>}
+      {isLoading && <div className="portfolio-loader" role="status" aria-label={`Welcome to ${portfolioContent.fullName || portfolioContent.name}'s portfolio`}><div className="portfolio-loader-copy"><span className="portfolio-loader-label">WELCOME TO MY PORTFOLIO</span><h1>Hi, I&apos;m <span>{portfolioContent.name}</span></h1><p className="portfolio-loader-second-greeting">Hello there! Glad you&apos;re here.</p></div><div className="portfolio-loader-track" aria-hidden="true"><span /></div></div>}
       <header className="site-header shell">
-          <a className="brand" href="#home"><img src="/logoko.png" alt="" /><span>{portfolioContent.fullName || portfolioContent.name}</span></a>
+          <a className="brand" href="#home"><img src="/logo.png" alt="" /><span>{portfolioContent.fullName || portfolioContent.name}</span></a>
           <nav className={menuOpen ? 'nav-links open' : 'nav-links'} aria-label="Main navigation">{links.map(([label, href]) => <a onClick={() => setMenuOpen(false)} href={href} key={label} className={activeSection === href.slice(1) ? 'active' : ''} aria-current={activeSection === href.slice(1) ? 'location' : undefined}>{label}</a>)}</nav>
           <div className="social-links" aria-label="Social links"><a href="#connect" aria-label="Facebook">f</a><a href="#connect" aria-label="LinkedIn">in</a><a href="#connect" aria-label="Instagram"><InstagramIcon /></a></div>
           <a className="header-cta" href="#connect">Let&apos;s Work Together <ArrowRight size={14} /></a>
@@ -169,12 +220,10 @@ export default function App() {
             <svg className="hero-orbit-label" viewBox="0 0 500 500" aria-hidden="true" focusable="false">
               <defs><path id="hero-orbit-circle" d="M250 250 m-220 0 a220 220 0 1 1 440 0 a220 220 0 1 1 -440 0" /></defs>
               <g className="hero-orbit-label-spin">
-                <text><textPath href="#hero-orbit-circle">WEB DEVELOPER • GHL SPECIALIST • CREATIVE BUILDER • WEB DEVELOPER • GHL SPECIALIST • CREATIVE BUILDER •</textPath></text>
+                <text><textPath href="#hero-orbit-circle">FRONTEND &#8226; BACKEND &#8226; FULL STACK &#8226; FRONTEND &#8226; BACKEND &#8226; FULL STACK &#8226;</textPath></text>
               </g>
             </svg>
-            <span className="hero-float hero-float-frontend" aria-hidden="true">+ Frontend</span>
             <span className="hero-float hero-float-react" aria-hidden="true">React.js</span>
-            <span className="hero-float hero-float-node" aria-hidden="true">Node.js</span>
             <span className="hero-float hero-float-design" aria-hidden="true">UI / UX</span>
           </div>
           <div className="hero-stats" aria-label="Portfolio statistics">
@@ -185,13 +234,12 @@ export default function App() {
           </div>
         </div>      </section>
       <section className="about-section" id="about"><div className="shell about-grid"><div className="about-portrait" data-scroll-animation><img src="/ako%20ini.png" alt={`${portfolioContent.name} portrait`} loading="lazy" /></div><article className="about-card" data-scroll-animation><p className="eyebrow">GET TO KNOW ME</p><h2>About Me</h2><h3 className="about-profile-name">{portfolioContent.name}</h3><p className="about-profile-role">{portfolioContent.role}</p><p className="about-description">{portfolioContent.about}</p><a href="#certificates" className="button outline">View certificates <ChevronRight size={14} /></a></article></div></section>
-      <section className="team-section" id="team"><div className="shell"><div className="team-heading"><p className="eyebrow">TEAM</p><h2>The Team</h2></div><figure className="team-photo-frame"><img src="/Celebratory%20Group%20Selfie%20at%20Banquet%20Table.png" alt="Team group photo" loading="lazy" /></figure></div></section>
       <section className="skills-section" id="skills"><div className="shell"><div className="arsenal-heading"><h2><span className="arsenal-heading-icon" aria-hidden="true"><Code2 size={18} /></span> Tools I Use to Build Great Products</h2><small>/ stack</small></div><div className="skills-marquee" role="img" aria-label={`Frontend: ${frontendSkills.map((skill) => `${skill} ${marqueePercent(skill)}%`).join(', ')}. Backend: ${backendMarqueeSkills.map((skill) => `${skill} ${marqueePercent(skill)}%`).join(', ')}`}><div className="skills-marquee-row"><span className="skills-marquee-label">FRONTEND</span><div className="skills-marquee-window"><div className="skills-marquee-track">{[...frontendSkills, ...frontendSkills].map((skill, index) => <span className="skills-marquee-chip" key={`frontend-${skill}-${index}`} aria-hidden="true">{skill}<small>{marqueePercent(skill)}%</small></span>)}</div></div></div><div className="skills-marquee-row"><span className="skills-marquee-label">BACKEND</span><div className="skills-marquee-window"><div className="skills-marquee-track reverse">{[...backendMarqueeSkills, ...backendMarqueeSkills].map((skill, index) => <span className="skills-marquee-chip" key={`backend-${skill}-${index}`} aria-hidden="true">{skill}<small>{marqueePercent(skill)}%</small></span>)}</div></div></div><div className="skills-marquee-row"><span className="skills-marquee-label">DESIGN</span><div className="skills-marquee-window"><div className="skills-marquee-track">{[...professionalSkills, ...professionalSkills].map((skill, index) => <span className="skills-marquee-chip" key={`design-${skill}-${index}`} aria-hidden="true">{skill}<small>{marqueePercent(skill)}%</small></span>)}</div></div></div></div><div className="arsenal-grid"><div className="arsenal-column"><h3><span className="arsenal-section-icon frontend-icon" aria-hidden="true"><PanelsTopLeft size={14} /></span> Frontend</h3><ul>{frontendSkills.map((skill) => <li key={skill}><span className="arsenal-skill-name"><TechIcon name={skill} />{skill}</span><small>{arsenalLevels[skill]}%</small></li>)}</ul><h3 className="arsenal-subheading"><span className="arsenal-section-icon languages-icon" aria-hidden="true"><Braces size={14} /></span> Programming Languages</h3><div className="language-proficiency-list">{programmingLanguages.map(([language, level]) => <div className="language-proficiency" key={String(language)}><span className="language-proficiency-name"><TechIcon name={String(language)} />{String(language)}</span><div className="proficiency-track"><span style={{ width: `${Math.min(100, Math.max(0, Number(level) || 0))}%` }} /></div><small>{String(level)}%</small></div>)}</div></div><div className="arsenal-column"><h3><span className="arsenal-section-icon backend-icon" aria-hidden="true"><Server size={14} /></span> Backend</h3><ul>{backendSkills.map((skill) => <li key={skill}><span className="arsenal-skill-name"><TechIcon name={skill} />{skill}</span><small>{arsenalLevels[skill]}%</small></li>)}</ul><h3 className="arsenal-subheading"><span className="arsenal-section-icon fullstack-icon" aria-hidden="true"><Layers size={14} /></span> Full Stack</h3><ul>{fullStackSkills.map((skill) => <li key={skill}><span className="arsenal-skill-name"><TechIcon name={skill} />{skill}</span><small>{arsenalLevels[skill]}%</small></li>)}</ul><h3 className="arsenal-subheading"><span className="arsenal-section-icon design-icon" aria-hidden="true"><Palette size={14} /></span> Design &amp; Tools</h3><ul>{professionalSkills.map((skill) => <li key={skill}><span className="arsenal-skill-name"><TechIcon name={skill} />{skill}</span><small>{arsenalLevels[skill]}%</small></li>)}</ul></div></div></div></section>
 
       <section className="content-section" id="works">
         <div className="shell projects-shell">
-          <div className="projects-heading-row"><div className="section-title"><p className="eyebrow">SELECTED WORK</p><h2>Recent Projects</h2><span className="project-count">{projectsWithImages.length} projects</span></div></div>
-          <div className="project-text-list" id="project-list" aria-label={`All ${projectsWithImages.length} portfolio projects with images`}>
+          <div className="projects-heading-row"><div className="arsenal-heading"><h2>Recent Projects</h2><small>/ work</small></div><div className="projects-slider-tools"><span className="project-count">{projectsWithImages.length} projects</span><div className="project-slider-controls" aria-label="Project slides"><button type="button" onClick={() => slideProjects(-1)} aria-label="Slide to previous projects"><ArrowLeft size={16} /></button><button type="button" onClick={() => slideProjects(1)} aria-label="Slide to next projects"><ArrowRight size={16} /></button></div></div></div>
+          <div className="project-text-list" id="project-list" ref={projectsSliderRef} aria-label={`All ${projectsWithImages.length} portfolio projects with images`}>
             {projectsWithImages.map((project) => {
               const liveUrl = /^https?:\/\//i.test(project.url || '') ? project.url : '';
               const openDetails = () => setSelectedProject(project);
@@ -205,38 +253,44 @@ export default function App() {
           </div>
         </div>
       </section>
-      <section className="stories-section" id="stories"><div className="shell"><div className="stories-heading"><div className="section-title"><p className="eyebrow">SELECTED CASE STUDIES</p><h2>Product Stories</h2><span>Projects from concept to working product.</span></div><a href="#works">Explore all projects <ArrowRight size={14} /></a></div><div className="stories-grid">{featuredStories.map((project) => { const story = getProjectStory(project); return <article className="story-card" key={`story-${project.id || project.name}`}><a className="story-image" href={project.url && /^https?:\/\//i.test(project.url) ? project.url : '#works'} target={project.url && /^https?:\/\//i.test(project.url) ? '_blank' : undefined} rel="noreferrer" aria-label={`Explore ${project.name}`}><img src={project.image} alt={`${project.name} preview`} loading="lazy" /><span>VIEW PROJECT <ArrowRight size={13} /></span></a><div className="story-copy"><small>{story.focus}</small><h3>{project.name}</h3><p>{story.summary}</p>{project.technologies && <span className="story-stack">{project.technologies}</span>}</div></article>; })}</div></div></section>
-      <section className="services-section" id="services"><div className="shell"><div className="section-title left"><p className="eyebrow">WHAT I CAN DO</p><h2>From Ideas to Impactful Products</h2><span>From the first sketch to a polished, working product.</span></div><div className="services-grid"><article className="service-card" data-scroll-animation><div className="service-icon"><Monitor size={23} /></div><span className="service-number">01</span><h3>Web Frontend</h3><p>Responsive, accessible websites built to look sharp and work smoothly on every screen.</p><div className="service-tags"><span>Web design</span><span>Development</span><span>Responsive</span></div></article><article className="service-card" data-scroll-animation><div className="service-icon"><Smartphone size={23} /></div><span className="service-number">02</span><h3>App Development</h3><p>Mobile app interfaces and features shaped around real user needs and a simple experience.</p><div className="service-tags"><span>Mobile UI</span><span>App development</span><span>Usability</span></div></article><article className="service-card" data-scroll-animation><div className="service-icon"><PenTool size={23} /></div><span className="service-number">03</span><h3>Figma Prototypes</h3><p>Clickable Figma prototypes that make ideas easy to explore, review, and validate before development.</p><div className="service-tags"><span>Wireframes</span><span>UI/UX</span><span>Prototype</span></div></article><article className="service-card" data-scroll-animation><div className="service-icon"><Layers size={23} /></div><span className="service-number">04</span><h3>Product Thinking</h3><p>Thoughtful interface decisions that make digital products clear, useful, and easy to navigate.</p><div className="service-tags"><span>User focused</span><span>Clear flows</span><span>Polished UI</span></div></article></div><a className="services-cta" href="#connect">Have a project in mind? <span>Let&apos;s talk <ArrowRight size={14} /></span></a></div></section>      <section className="journey-section" id="journey"><div className="journey-heading shell"><p className="eyebrow">MY JOURNEY</p><h2>A Journey of Continuous Growth</h2></div><GitHubContributions username="jaycomendador" /><section className="certificates-section" id="certificates">
+      <section className="services-section" id="services"><div className="shell"><div className="section-title left"><p className="eyebrow">WHAT I CAN DO</p><h2>From Ideas to Impactful Products</h2><span>From the first sketch to a polished, working product.</span></div><div className="services-grid"><article className="service-card" data-scroll-animation><div className="service-icon"><Monitor size={23} /></div><span className="service-number">01</span><h3>Web Frontend</h3><p>Responsive, accessible websites built to look sharp and work smoothly on every screen.</p><div className="service-tags"><span>Web design</span><span>Development</span><span>Responsive</span></div></article><article className="service-card" data-scroll-animation><div className="service-icon"><Smartphone size={23} /></div><span className="service-number">02</span><h3>App Development</h3><p>Mobile app interfaces and features shaped around real user needs and a simple experience.</p><div className="service-tags"><span>Mobile UI</span><span>App development</span><span>Usability</span></div></article><article className="service-card" data-scroll-animation><div className="service-icon"><PenTool size={23} /></div><span className="service-number">03</span><h3>Figma Prototypes</h3><p>Clickable Figma prototypes that make ideas easy to explore, review, and validate before development.</p><div className="service-tags"><span>Wireframes</span><span>UI/UX</span><span>Prototype</span></div></article><article className="service-card" data-scroll-animation><div className="service-icon"><Layers size={23} /></div><span className="service-number">04</span><h3>Product Thinking</h3><p>Thoughtful interface decisions that make digital products clear, useful, and easy to navigate.</p><div className="service-tags"><span>User focused</span><span>Clear flows</span><span>Polished UI</span></div></article></div><a className="services-cta" href="#connect">Have a project in mind? <span>Let&apos;s talk <ArrowRight size={14} /></span></a></div></section>      <section className="certificates-section" id="certificates">
         <div className="shell">
           <div className="section-title certificate-section-heading"><p className="eyebrow">LEARNING &amp; ACHIEVEMENTS</p><h2>Achievements &amp; Certificates</h2><span>A selection of milestones, recognition, and learning.</span></div>
           {certificates.length ? <>
             <div className="certificate-gallery">
               {certificates.map((certificate, index) => <article className={`certificate-gallery-card${selectedCertificate?.id === certificate.id ? ' is-selected' : ''}`} key={certificate.id}>
-                <button className="certificate-gallery-select" type="button" onClick={() => setSelectedCertificate(certificate)} aria-pressed={selectedCertificate?.id === certificate.id}>
+                <button className="certificate-gallery-select" type="button" onClick={(event) => { certificateTriggerRef.current = event.currentTarget; setCertificateClosing(false); setCertificateZoomed(false); setSelectedCertificate(certificate); }} aria-label={`View ${certificate.title} certificate`} aria-pressed={selectedCertificate?.id === certificate.id}>
                   <span className="certificate-gallery-cover">
                     {certificate.fileType === 'application/pdf' ? <span className="certificate-gallery-pdf"><FileText size={30} /><small>PDF CERTIFICATE</small></span> : <img src={certificate.fileData} alt={`${certificate.title} certificate`} />}
                     <span className="certificate-gallery-index">{String(index + 1).padStart(2, '0')}</span>
                   </span>
                   <span className="certificate-gallery-info"><strong>{certificate.title}</strong><span>{certificate.issuer}</span>{certificate.issued && <small>{certificate.issued}</small>}</span>
-                  <span className="certificate-gallery-action">View details <ChevronRight size={14} /></span>
+                  <span className="certificate-gallery-action">View certificate <ChevronRight size={14} /></span>
                 </button>
               </article>)}
             </div>
-            {selectedCertificate && <article className="certificate-selected-detail" id="certificate-details" aria-live="polite">
-              <div className="certificate-selected-heading"><div><p className="eyebrow">CERTIFICATE DETAILS</p><h3>{selectedCertificate.title}</h3><p>{selectedCertificate.issuer}{selectedCertificate.issued ? ` · ${selectedCertificate.issued}` : ''}</p></div><button type="button" onClick={() => setSelectedCertificate(null)} aria-label="Close certificate details"><X size={18} /></button></div>
-              <div className="certificate-selected-preview">{selectedCertificate.fileType === 'application/pdf' ? <iframe src={selectedCertificate.fileData} title={`${selectedCertificate.title} certificate`} /> : <img src={selectedCertificate.fileData} alt={`${selectedCertificate.title} certificate`} />}</div>
-              <div className="certificate-detail-actions">
-                {selectedCertificate.credentialUrl && <a href={selectedCertificate.credentialUrl} target="_blank" rel="noreferrer">Verify credential <ExternalLink size={14} /></a>}
-                {selectedCertificate.fileType === 'application/pdf' && <a href={selectedCertificate.fileData} target="_blank" rel="noreferrer">Open PDF <ExternalLink size={14} /></a>}
-              </div>
-            </article>}
           </> : <div className="certificates-empty"><Award size={28} /><p>Certificates will be added here soon.</p></div>}
         </div>
-      </section></section>
+      </section>
+      {selectedCertificate && <div className={`certificate-modal-backdrop${certificateClosing ? ' is-closing' : ''}`} onClick={(event) => { if (event.target === event.currentTarget) closeCertificate(); }}>
+        <section ref={certificateDialogRef} className={`certificate-modal${certificateClosing ? ' is-closing' : ''}`} role="dialog" aria-modal="true" aria-labelledby="certificate-modal-title" aria-describedby="certificate-modal-meta">
+          <header><div><h2 id="certificate-modal-title">{selectedCertificate.title}</h2><p id="certificate-modal-meta">{selectedCertificate.issuer}{selectedCertificate.issued ? ` · ${selectedCertificate.issued}` : ''}</p></div><button ref={certificateCloseButtonRef} type="button" onClick={closeCertificate} aria-label="Close certificate"><X size={19} /></button></header>
+          <div className={`certificate-modal-content${certificateZoomed ? ' is-zoomed' : ''}`}>
+            {selectedCertificate.fileType === 'application/pdf'
+              ? <iframe src={selectedCertificate.fileData} title={`${selectedCertificate.title} certificate`} />
+              : <img src={selectedCertificate.fileData} alt={`${selectedCertificate.title} certificate`} style={certificateZoomed ? { width: '140%', maxWidth: 'none', maxHeight: 'none' } : undefined} />}
+          </div>
+          <footer>
+            {selectedCertificate.credentialUrl && <a href={selectedCertificate.credentialUrl} target="_blank" rel="noreferrer">Verify credential <ExternalLink size={14} /></a>}
+            {selectedCertificate.fileType === 'application/pdf' && <a href={selectedCertificate.fileData} target="_blank" rel="noreferrer">Open PDF <ExternalLink size={14} /></a>}
+            {selectedCertificate.fileType !== 'application/pdf' && <button type="button" className="certificate-zoom-button" onClick={() => setCertificateZoomed((zoomed) => !zoomed)}>{certificateZoomed ? 'Fit to screen' : 'Zoom in'}</button>}
+          </footer>
+        </section>
+      </div>}
       <section className="connect-section" id="connect"><div className="shell"><div className="connect-heading"><h2><span></span>Contact</h2><small>/contact</small></div><ContactForm email={portfolioContent.email} /><div className="connect-grid"><a className="connect-card" href="https://github.com/jaycomendador" target="_blank" rel="noreferrer"><span className="connect-icon connect-icon-github"><GitHubIcon /></span><span><strong>GitHub</strong><small>jaycomendador</small></span><ExternalLink size={14} /></a><a className="connect-card" href="https://mail.google.com/mail/?view=cm&fs=1&to=Jcomendador120%40gmail.com" target="_blank" rel="noreferrer"><span className="connect-icon connect-icon-email"><GmailIcon /></span><span><strong>Email</strong><small>Jcomendador120@gmail.com</small></span><ExternalLink size={14} /></a><a className="connect-card" href="tel:+639626317088"><span className="connect-icon connect-icon-phone"><Phone size={21} /></span><span><strong>Phone</strong><small>+63 962 631 7088</small></span><ArrowRight size={14} /></a><a className="connect-card" href="https://www.facebook.com/jay.comendador.92" target="_blank" rel="noreferrer"><span className="connect-icon connect-icon-facebook"><FacebookIcon /></span><span><strong>Facebook</strong><small>Connect with me</small></span><ExternalLink size={14} /></a><a className="connect-card" href="https://www.linkedin.com/in/jay-comendador-b81074313" target="_blank" rel="noreferrer"><span className="connect-icon connect-icon-linkedin"><LinkedInIcon /></span><span><strong>LinkedIn</strong><small>Connect with me</small></span><ExternalLink size={14} /></a><a className="connect-card" href="https://www.instagram.com/mr_yajz/?hl=en" target="_blank" rel="noreferrer"><span className="connect-icon connect-icon-instagram"><InstagramIcon /></span><span><strong>Instagram</strong><small>@mr_yajz</small></span><ExternalLink size={14} /></a></div></div></section>      <footer className="site-footer shell">
         <div className="footer-main">
           <div className="footer-brand-column">
-            <a className="footer-brand" href="#home"><img src="/logoko.png" alt="" aria-hidden="true" /><span>{portfolioContent.fullName || portfolioContent.name}</span></a>
+            <a className="footer-brand" href="#home"><img src="/logo.png" alt="" aria-hidden="true" /><span>{portfolioContent.fullName || portfolioContent.name}</span></a>
 
             <div className="footer-socials" aria-label="Social links">
               <a href="https://github.com/jaycomendador" target="_blank" rel="noreferrer" aria-label="GitHub"><GitHubIcon /></a>

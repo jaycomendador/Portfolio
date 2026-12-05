@@ -1,6 +1,6 @@
 export const defaultPortfolioContent = {
-  name: 'Jay', fullName: 'Jay Comendador', role: 'Freelance Frontend Developer', experience: '4 Years', projects: '4', clients: '1',
-  intro: 'Freelance frontend developer building modern, responsive, user-friendly web applications with React.js, React Native, and Tailwind CSS.',
+  name: 'Jay', fullName: 'Jay Comendador', role: 'Freelance Full Stack Developer', experience: '4 Years', projects: '4', clients: '1',
+  intro: 'Full-stack developer building modern, responsive, user-friendly web applications with React.js, Node.js, and MongoDB.',
   about: "I'm a 21-year-old developer from Calbayog City, Samar, and a 4th-year college student taking Bachelor of Science in Information Technology (BSIT) at Northwest Samar State University (NWSSU). I build applications with the MERN stack and AI-assisted tools, focusing on clean UI design, simple and efficient code, and user-friendly experiences.",
   languages: 'JavaScript, React, Node.js, MongoDB, HTML, CSS, PHP, MySQL',
   skillLevels: { JavaScript: 70, React: 70, 'Node.js': 65, MongoDB: 70, HTML: 85, CSS: 80, PHP: 55, MySQL: 80 },
@@ -30,10 +30,15 @@ export function savePortfolioContent(content) { localStorage.setItem('portfolio-
 
 function normalizePortfolioAge(content) {
   if (!content || typeof content !== 'object') return content;
-  const role = String(content.role || 'Frontend Developer');
+  const storedRole = String(content.role || 'Full Stack Developer').trim();
+  const role = /^(freelance )?frontend developer$/i.test(storedRole) ? 'Freelance Full Stack Developer' : storedRole;
+  const intro = content.intro === 'Freelance frontend developer building modern, responsive, user-friendly web applications with React.js, React Native, and Tailwind CSS.'
+    ? defaultPortfolioContent.intro
+    : content.intro;
   return {
     ...content,
     role: /freelanc/i.test(role) ? role : `Freelance ${role}`,
+    intro,
     about: typeof content.about === 'string' ? content.about.replace(/\b20-year-old\b/g, '21-year-old') : content.about,
   };
 }
@@ -111,19 +116,40 @@ export const defaultCertificates = [
   },
   {
     id: 'own-it-ccis-ip-bootcamp-2026',
-    title: 'OWN IT: The CCIS Intellectual Property Bootcamp',
-    issuer: 'Northwest Samar State University · College of Computing and Information Sciences',
+    title: 'OWN IT: CCIS Intellectual Property Bootcamp',
+    issuer: 'Northwest Samar State University — CCIS',
     issued: '2026-09',
     credentialUrl: '',
     isHardcoded: true,
-    fileName: '7ff5fb97-5797-4f6f-94c8-d3726601ba01.jfif',
+    fileName: 'c1.jpg',
     fileType: 'image/jpeg',
-    fileData: '/7ff5fb97-5797-4f6f-94c8-d3726601ba01.jfif',
+    fileData: '/c1.jpg',
+  },
+  {
+    id: 'ccis-research-seminar-capstone-2026',
+    title: 'Research Seminar: Foundation of Capstone Projects',
+    issuer: 'Northwest Samar State University, College of Computing and Information Sciences',
+    issued: '2026-02',
+    credentialUrl: '',
+    isHardcoded: true,
+    fileName: 'c2.jpg',
+    fileType: 'image/jpeg',
+    fileData: '/c2.jpg',
   },
 ];
 
 export function mergeCertificateDefaults(certificates) {
-  const savedCertificates = Array.isArray(certificates) ? certificates : [];
+  const savedCertificates = (Array.isArray(certificates) ? certificates : []).filter((certificate) => {
+    const title = String(certificate?.title || '').trim().toLowerCase();
+    const issuer = String(certificate?.issuer || '').trim().toLowerCase();
+    const issued = String(certificate?.issued || '').trim();
+    const isMislabelledBootcampCard = title === 'ccis intellectual property'
+      && issuer === 'ccis'
+      && issued === '2026-09';
+    return certificate?.id !== 'research-seminar-foundation-capstone-projects-2026'
+      && title !== 'research seminar: foundation of capstone projects'
+      && !isMislabelledBootcampCard;
+  });
   const uniqueSaved = [];
   const seenKeys = new Set();
   const keysFor = (certificate) => {
@@ -147,19 +173,13 @@ export function mergeCertificateDefaults(certificates) {
     }
     return keys;
   };
-  for (const certificate of savedCertificates) {
+  for (const certificate of [...defaultCertificates, ...savedCertificates]) {
     const keys = keysFor(certificate);
     if (keys.some((key) => seenKeys.has(key))) continue;
     uniqueSaved.push(certificate);
     keys.forEach((key) => seenKeys.add(key));
   }
-  const missingDefaults = defaultCertificates.filter((certificate) => {
-    const keys = keysFor(certificate);
-    if (keys.some((key) => seenKeys.has(key))) return false;
-    keys.forEach((key) => seenKeys.add(key));
-    return true;
-  });
-  return [...missingDefaults, ...uniqueSaved];
+  return uniqueSaved;
 }
 
 export function saveCertificates(certificates) {
