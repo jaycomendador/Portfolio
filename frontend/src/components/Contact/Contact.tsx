@@ -37,7 +37,7 @@ export default function Contact() {
       }
     } catch (err) {
       console.error(err);
-      setStatus({ type: 'error', text: 'Unable to reach backend server. Please verify database/server status.' });
+      setStatus({ type: 'error', text: 'Unable to reach the contact service. Please try again later.' });
     } finally {
       setLoading(false);
     }

@@ -1,6 +1,4 @@
-const ContactMessage = require('../models/ContactMessage');
 const nodemailer = require('nodemailer');
-const mongoose = require('mongoose');
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 let mailer;
@@ -63,14 +61,6 @@ async function createContactMessage(req, res, next) {
       }] : [],
     });
 
-    // Email delivery is the contact form's primary action. Keep a dashboard
-    // copy when MongoDB is available, but don't block delivery on the database.
-    if (mongoose.connection.readyState === 1) {
-      ContactMessage.create({ name, email, message }).catch((error) => {
-        console.error('Contact email sent, but the message could not be saved:', error);
-      });
-    }
-
     return res.status(201).json({
       message: 'Thanks — your message has been sent.',
     });
@@ -87,29 +77,4 @@ async function createContactMessage(req, res, next) {
   }
 }
 
-async function listContactMessages(req, res, next) {
-  try {
-    if (mongoose.connection.readyState !== 1) {
-      return res.status(503).json({ message: 'Database connection is currently unavailable.' });
-    }
-    const messages = await ContactMessage.find().sort({ createdAt: -1 }).limit(100).lean();
-    return res.json(messages);
-  } catch (error) {
-    return next(error);
-  }
-}
-
-async function deleteContactMessage(req, res, next) {
-  try {
-    const { id } = req.params;
-    if (!mongoose.isValidObjectId(id)) return res.status(400).json({ message: 'Invalid message ID.' });
-    if (mongoose.connection.readyState !== 1) return res.status(503).json({ message: 'Database connection is currently unavailable.' });
-    const deleted = await ContactMessage.findByIdAndDelete(id);
-    if (!deleted) return res.status(404).json({ message: 'Message not found.' });
-    return res.status(204).end();
-  } catch (error) {
-    return next(error);
-  }
-}
-
-module.exports = { createContactMessage, listContactMessages, deleteContactMessage };
+module.exports = { createContactMessage };

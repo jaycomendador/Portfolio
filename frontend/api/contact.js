@@ -1,14 +1,7 @@
-import mongoose from 'mongoose';
 import nodemailer from 'nodemailer';
 
 let mailer;
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-const ContactMessage = mongoose.models.ContactMessage || mongoose.model('ContactMessage', new mongoose.Schema({
-  name: { type: String, required: true, trim: true, maxlength: 80 },
-  email: { type: String, required: true, trim: true, lowercase: true, maxlength: 120 },
-  message: { type: String, required: true, trim: true, maxlength: 2000 },
-}, { timestamps: true }));
 
 function createMailer() {
   if (mailer) return mailer;
@@ -49,11 +42,6 @@ export default async function handler(req, res) {
       text: `Name: ${name.trim()}\nEmail: ${email.trim()}\n\nMessage:\n${message.trim()}`,
       attachments: attachment ? [{ filename: attachment.filename, content: Buffer.from(attachment.content, 'base64'), contentType: attachment.contentType }] : [],
     });
-    if (mongoose.connection.readyState === 1) {
-      ContactMessage.create({ name, email, message }).catch((error) => {
-        console.error('Contact email sent, but the message could not be saved:', error);
-      });
-    }
     return res.status(201).json({ message: 'Thanks — your message has been sent.', id: contactMessage.id });
   } catch (error) {
     console.error('Contact form error:', error);

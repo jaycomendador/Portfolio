@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { ArrowLeft, ArrowRight, Atom, Award, BriefcaseBusiness, Braces, ChevronRight, Code2, Coffee, Database, ExternalLink, FileText, GitBranch, Globe2, Layers, LayoutDashboard, Leaf, Menu, Palette, PanelsTopLeft, Phone, Server, UsersRound, X, Monitor, Smartphone, PenTool } from 'lucide-react';
 import ElectricLogo from './components/ElectricLogo';
-import { fetchPortfolioRecord, loadCertificates, loadPortfolioContent, loadProjects, mergeCertificateDefaults, mergeProjectDefaults, saveCertificates, savePortfolioContent, saveProjects } from './dashboard/portfolioContent';
+import { portfolioCertificates, portfolioContent, portfolioProjects } from './portfolioData';
 
 const GitHubIcon = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.5a10.5 10.5 0 0 0-3.32 20.46c.52.1.72-.22.72-.5v-1.96c-2.93.64-3.55-1.24-3.55-1.24-.48-1.22-1.17-1.55-1.17-1.55-.96-.65.07-.64.07-.64 1.06.08 1.62 1.09 1.62 1.09.94 1.61 2.47 1.14 3.07.87.1-.68.37-1.14.67-1.4-2.34-.27-4.8-1.17-4.8-5.2 0-1.15.41-2.09 1.08-2.83-.11-.27-.47-1.34.1-2.8 0 0 .88-.28 2.89 1.08A10 10 0 0 1 12 8.14c.9 0 1.8.12 2.64.36 2.01-1.36 2.89-1.08 2.89-1.08.57 1.46.21 2.53.1 2.8.67.74 1.08 1.68 1.08 2.83 0 4.04-2.47 4.92-4.82 5.18.38.33.72.97.72 1.96v2.9c0 .28.19.61.73.5A10.5 10.5 0 0 0 12 1.5Z" /></svg>;
 const FacebookIcon = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.5 21v-8h2.7l.4-3h-3.1V8.1c0-.87.24-1.46 1.5-1.46h1.6V3.96c-.28-.04-1.22-.12-2.32-.12-2.3 0-3.88 1.4-3.88 3.98V10H7.8v3h2.6v8h3.1Z" /></svg>;
@@ -25,9 +25,8 @@ export default function App() {
   const [activeSection, setActiveSection] = useState('home');
   // The public site intentionally opens in its dark presentation.
   const darkMode = true;
-  const [portfolioContent, setPortfolioContent] = useState(loadPortfolioContent);
-  const [projects, setProjects] = useState(loadProjects);
-  const [certificates, setCertificates] = useState(loadCertificates);
+  const projects = portfolioProjects;
+  const certificates = portfolioCertificates;
   const [selectedCertificate, setSelectedCertificate] = useState(null);
   const [certificateZoomed, setCertificateZoomed] = useState(false);
   const [certificateClosing, setCertificateClosing] = useState(false);
@@ -75,24 +74,6 @@ export default function App() {
       window.removeEventListener('load', finishLoading);
     };
   }, []);
-  useEffect(() => {
-    let active = true;
-    fetchPortfolioRecord().then((record) => {
-      if (!active || !record.initialized) return;
-      setPortfolioContent(record.content);
-      const updatedProjects = mergeProjectDefaults(record.projects);
-      setProjects(updatedProjects);
-      if (Array.isArray(record.certificates)) {
-        const updatedCertificates = mergeCertificateDefaults(record.certificates);
-        setCertificates(updatedCertificates);
-        saveCertificates(updatedCertificates);
-      }
-      savePortfolioContent(record.content);
-      saveProjects(updatedProjects);
-    }).catch(() => {});
-    return () => { active = false; };
-  }, []);
-
   useEffect(() => {
     const animatedItems = document.querySelectorAll<HTMLElement>('[data-scroll-animation], .portfolio-page > section[id], .github-activity-section');
     const motionBySection = { home: 'zoom', about: 'rise', skills: 'flip', works: 'slide', services: 'rise', certificates: 'zoom', connect: 'slide' };
@@ -244,7 +225,7 @@ export default function App() {
               const liveUrl = /^https?:\/\//i.test(project.url || '') ? project.url : '';
               const openDetails = () => setSelectedProject(project);
               return <article className="project-text-row project-card-interactive" key={project.id || project.name} role="button" tabIndex={0} aria-label={`View details for ${project.name}`} onClick={openDetails} onKeyDown={(event) => { if ((event.target as HTMLElement).closest('a, button')) return; if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setSelectedProject(project); } }}>
-                <div className="project-preview">{project.image && <img src={project.image} alt="" loading="lazy" onError={(event) => { event.currentTarget.style.display = 'none'; event.currentTarget.parentElement?.querySelector('.project-no-image')?.classList.add('is-visible'); }} />}<span className={`project-no-image${project.image ? '' : ' is-visible'}`} aria-hidden="true"><Code2 size={44} strokeWidth={1.25} /></span></div>
+                <div className="project-preview" role="img" aria-label={`${project.name} preview`} style={{ backgroundImage: `url("${project.image}")`, backgroundSize: 'cover', backgroundPosition: 'center' }}><span className="project-no-image" aria-hidden="true"><Code2 size={44} strokeWidth={1.25} /></span></div>
                 <div className="project-gallery-copy"><div className="project-text-heading"><h3>{project.name}</h3>{project.status && <span>{project.status}</span>}</div><p>{project.detail || 'Project details coming soon.'}</p>{project.technologies && <small>{project.technologies}</small>}</div>
                 {liveUrl ? <a className="project-open-label" href={liveUrl} target="_blank" rel="noopener noreferrer" onClick={(event) => event.stopPropagation()} aria-label={`View ${project.name} project`}>View project <ArrowRight size={14} /></a> : <button className="project-open-label" type="button" onClick={(event) => { event.stopPropagation(); setSelectedProject(project); }} aria-label={`View ${project.name} details`}>View project <ArrowRight size={14} /></button>}
               </article>;

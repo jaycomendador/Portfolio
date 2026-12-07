@@ -2,10 +2,7 @@ require('dotenv').config();
 
 const express = require('express');
 const cors = require('cors');
-const mongoose = require('mongoose');
-const connectDatabase = require('./config/db');
 const contactRoutes = require('./routes/contactRoutes');
-const portfolioRoutes = require('./routes/portfolioRoutes');
 const chatRoutes = require('./routes/chatRoutes');
 
 const app = express();
@@ -18,15 +15,10 @@ app.use(cors({
 app.use(express.json({ limit: '16mb' }));
 
 app.get('/api/health', (_req, res) => {
-  const connected = mongoose.connection.readyState === 1;
-  res.status(connected ? 200 : 503).json({
-    status: connected ? 'ok' : 'unavailable',
-    database: connected ? 'connected' : 'disconnected',
-  });
+  res.json({ status: 'ok' });
 });
 
 app.use('/api/contact', contactRoutes);
-app.use('/api/portfolio', portfolioRoutes);
 app.use('/api/chat', chatRoutes);
 
 app.use((req, res) => {
@@ -45,12 +37,7 @@ async function startServer() {
     console.log(`Server listening on http://localhost:${port}`);
   });
 
-  // Keep the HTTP API available while MongoDB is starting or unavailable.
-  connectDatabase().catch((error) => {
-    console.error(`MongoDB connection failed: ${error.message}`);
-  });
-
-  const shutdown = () => server.close(() => mongoose.connection.close());
+  const shutdown = () => server.close();
   process.once('SIGINT', shutdown);
   process.once('SIGTERM', shutdown);
 }
