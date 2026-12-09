@@ -395,7 +395,7 @@ function Dashboard() {
       return (
         <div className="dashboard-projects">
           {draft.projects.map((project, index) => (
-            <article className="dashboard-edit-card" key={`${project.id}-${index}`}>
+            <article className="dashboard-project-card" key={`${project.id}-${index}`}>
               <header className="dashboard-project-card-header"><strong className="dashboard-project-card-name" title={project.name || `Project ${index + 1}`}>{project.name || `Project ${index + 1}`}</strong><ItemActions onRemove={() => updateContent((current) => ({ ...current, projects: current.projects.filter((_, itemIndex) => itemIndex !== index) }))} /></header>
               <div className="dashboard-form-grid">
                 {(['id', 'name', 'url', 'image', 'technologies'] as const).map((key) => <Field key={key} id={`project-${index}-${key}`} label={key} value={project[key]} help={key === 'image' ? 'Existing public path or asset key such as asset:crms.' : undefined} onChange={(value) => setProject(index, key, value)} />)}
