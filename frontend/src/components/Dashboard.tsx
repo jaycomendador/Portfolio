@@ -397,7 +397,7 @@ function Dashboard() {
           {draft.projects.map((project, index) => (
             <article className="dashboard-project-card" key={`${project.id}-${index}`}>
               <header className="dashboard-project-card-header"><strong className="dashboard-project-card-name" title={project.name || `Project ${index + 1}`}>{project.name || `Project ${index + 1}`}</strong><ItemActions onRemove={() => updateContent((current) => ({ ...current, projects: current.projects.filter((_, itemIndex) => itemIndex !== index) }))} /></header>
-              <div className="dashboard-form-grid">
+              <div className="dashboard-project-card-body">
                 {(['id', 'name', 'url', 'image', 'technologies'] as const).map((key) => <Field key={key} id={`project-${index}-${key}`} label={key} value={project[key]} help={key === 'image' ? 'Existing public path or asset key such as asset:crms.' : undefined} onChange={(value) => setProject(index, key, value)} />)}
                 <SelectField id={`project-${index}-status`} label="Status category" value={getProjectStatusCategory(project.status)} options={[{ value: 'Uncategorized', label: 'Uncategorized' }, ...PROJECT_STATUS_CATEGORIES.map((category) => ({ value: category, label: category })), ...(project.status && !PROJECT_STATUS_CATEGORIES.some((category) => category.toLowerCase() === project.status.toLowerCase()) ? [{ value: project.status, label: `Other: ${project.status}` }] : [])]} onChange={(value) => setProject(index, 'status', value === 'Uncategorized' ? '' : value)} />
                 <Field id={`project-${index}-detail`} label="Description" value={project.detail} multiline onChange={(value) => setProject(index, 'detail', value)} />
