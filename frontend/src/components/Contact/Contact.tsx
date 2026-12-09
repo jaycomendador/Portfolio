@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { Mail, MapPin, CheckCircle2, Send, AlertCircle, Loader2 } from 'lucide-react';
+import Swal from 'sweetalert2';
+import { Mail, MapPin, CheckCircle2, Send, Loader2 } from 'lucide-react';
 
 export default function Contact() {
   const [formData, setFormData] = useState({ name: '', email: '', message: '' });
   const [loading, setLoading] = useState(false);
-  const [status, setStatus] = useState(null); // { type: 'success' | 'error', text: string }
 
   const handleChange = (e) => {
     setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
@@ -13,12 +13,16 @@ export default function Contact() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!formData.name.trim() || !formData.email.trim() || !formData.message.trim()) {
-      setStatus({ type: 'error', text: 'Please fill in all fields before sending.' });
+      Swal.fire({
+        icon: 'error',
+        title: 'Oops...',
+        text: 'Please fill in all fields before sending.',
+        confirmButtonColor: '#6366f1',
+      });
       return;
     }
 
     setLoading(true);
-    setStatus(null);
 
     try {
       const response = await fetch('/api/contact', {
@@ -30,14 +34,29 @@ export default function Contact() {
       const data = await response.json();
 
       if (response.ok) {
-        setStatus({ type: 'success', text: data.message || 'Thanks! Your message has been sent successfully.' });
         setFormData({ name: '', email: '', message: '' });
+        Swal.fire({
+          icon: 'success',
+          title: 'Message Sent!',
+          text: data.message || 'Thanks! Your message has been sent successfully.',
+          confirmButtonColor: '#6366f1',
+        });
       } else {
-        setStatus({ type: 'error', text: data.message || 'Failed to send message. Please try again later.' });
+        Swal.fire({
+          icon: 'error',
+          title: 'Send Failed',
+          text: data.message || 'Failed to send message. Please try again later.',
+          confirmButtonColor: '#6366f1',
+        });
       }
     } catch (err) {
       console.error(err);
-      setStatus({ type: 'error', text: 'Unable to reach the contact service. Please try again later.' });
+      Swal.fire({
+        icon: 'error',
+        title: 'Error',
+        text: 'Unable to reach the contact service. Please try again later.',
+        confirmButtonColor: '#6366f1',
+      });
     } finally {
       setLoading(false);
     }
@@ -71,6 +90,9 @@ export default function Contact() {
             </p>
 
             <div className="space-y-4 pt-4">
+              <span className="text-xs text-purple-400 uppercase font-semibold tracking-wider font-mono mb-2 block">
+                Quick Contact
+              </span>
               {/* Email Card */}
               <div className="p-5 rounded-2xl bg-zinc-900/40 border border-zinc-800/80 flex items-center gap-4 hover:border-purple-500/40 transition-colors">
                 <div className="p-3 rounded-xl bg-purple-500/15 border border-purple-500/30 text-purple-400">
@@ -116,20 +138,6 @@ export default function Contact() {
           <div className="lg:col-span-7 p-8 rounded-3xl bg-zinc-900/40 border border-zinc-800/80 backdrop-blur-md shadow-2xl relative">
             <form onSubmit={handleSubmit} className="space-y-6">
               
-              {/* Feedback Alert Banner */}
-              {status && (
-                <div
-                  className={`p-4 rounded-xl flex items-center gap-3 text-sm font-medium border ${
-                    status.type === 'success'
-                      ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
-                      : 'bg-red-500/15 border-red-500/30 text-red-300'
-                  }`}
-                >
-                  {status.type === 'success' ? <CheckCircle2 size={18} /> : <AlertCircle size={18} />}
-                  <span>{status.text}</span>
-                </div>
-              )}
-
               {/* Name Field */}
               <div className="flex flex-col space-y-2">
                 <label className="text-xs font-semibold text-zinc-300 uppercase tracking-wider font-mono">

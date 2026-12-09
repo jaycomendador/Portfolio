@@ -634,13 +634,12 @@ const ElectricLogo = ({
     image.decoding = 'async';
     image.onload = () => {
       if (!alive) return;
-      let traced = null;
       try {
-        traced = traceShape(image);
+        const traced = traceShape(image);
+        if (traced) shapeRef.current = traced;
       } catch {
-        traced = null;
+        // Keep the default bolt when the source image cannot be traced.
       }
-      if (traced) shapeRef.current = traced;
     };
     image.src = src || BOLT;
     return () => {
