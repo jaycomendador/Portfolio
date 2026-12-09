@@ -27,14 +27,21 @@ function createMailer() {
   return mailer;
 }
 
-async function createContactMessage(req, res, next) {
+async function createContactMessage(req, res) {
   try {
-    const { name, email, message, attachment } = req.body;
+    const body = req.body || {};
+    const name = typeof body.name === 'string' ? body.name.trim() : '';
+    const email = typeof body.email === 'string' ? body.email.trim() : '';
+    const message = typeof body.message === 'string' ? body.message.trim() : '';
+    const { attachment } = body;
 
-    if (!name?.trim() || !email?.trim() || !message?.trim()) {
+    if (!name || !email || !message) {
       return res.status(400).json({ message: 'Name, email, and message are required.' });
     }
-    if (!emailPattern.test(email.trim())) {
+    if (name.length > 120 || email.length > 254 || message.length > 10000) {
+      return res.status(400).json({ message: 'Please keep your name under 120 characters, email under 255 characters, and message under 10,000 characters.' });
+    }
+    if (!emailPattern.test(email)) {
       return res.status(400).json({ message: 'Please provide a valid email address.' });
     }
     if (attachment && (!attachment.filename || !attachment.content || !attachment.contentType)) {
@@ -51,9 +58,9 @@ async function createContactMessage(req, res, next) {
     await transporter.sendMail({
       from: `Jay Comendador Portfolio <${process.env.SMTP_USER}>`,
       to: process.env.CONTACT_RECIPIENT || 'jcomendador120@gmail.com',
-      replyTo: email.trim(),
-      subject: `Portfolio inquiry from ${name.trim()}`,
-      text: `Name: ${name.trim()}\nEmail: ${email.trim()}\n\nMessage:\n${message.trim()}`,
+      replyTo: email,
+      subject: `Portfolio inquiry from ${name}`,
+      text: `Name: ${name}\nEmail: ${email}\n\nMessage:\n${message}`,
       attachments: attachment ? [{
         filename: attachment.filename,
         content: Buffer.from(attachment.content, 'base64'),
@@ -73,7 +80,8 @@ async function createContactMessage(req, res, next) {
         message: 'Email delivery is unavailable. The portfolio owner needs to update the Gmail App Password.',
       });
     }
-    return next(error);
+    console.error(`Contact email delivery failed: ${error.message}`);
+    return res.status(502).json({ message: 'Unable to send your message right now. Please try again later.' });
   }
 }
 
