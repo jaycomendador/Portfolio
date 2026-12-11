@@ -1,0 +1,20 @@
+.portfolio-page:not(.dark-mode) #home.hero-section{background:#f2efe9!important}
+.portfolio-page:not(.dark-mode) #home.hero-section::before{color:#b51d27!important;opacity:.12}
+.portfolio-page:not(.dark-mode) #about.about-section,.portfolio-page:not(.dark-mode) #skills.skills-section,.portfolio-page:not(.dark-mode) #works.content-section,.portfolio-page:not(.dark-mode) #services.services-section,.portfolio-page:not(.dark-mode) #certificates.certificates-section,.portfolio-page:not(.dark-mode) #connect.connect-section{background:#f7f5f0!important;color:#282622!important}
+.portfolio-page:not(.dark-mode) #home .hero h1,.portfolio-page:not(.dark-mode) #home .hero h2,.portfolio-page:not(.dark-mode) #home .hero .intro{color:#242321!important}
+.portfolio-page:not(.dark-mode) #home .hero h1 span{color:#615c54!important}
+.portfolio-page:not(.dark-mode) #home .hero-scroll-object{border-color:#b51d27!important;background:#e5e0d7!important;box-shadow:0 16px 42px #30271b20!important}
+.portfolio-page:not(.dark-mode) #home .hero-orbit-label text{fill:#514b43}
+.portfolio-page:not(.dark-mode) #home .hero-float{border-color:#d4cec3!important;background:#fbfaf7!important;color:#38342e!important;box-shadow:0 8px 20px #30271b18!important}
+.portfolio-page:not(.dark-mode) #works .project-card,.portfolio-page:not(.dark-mode) #works .project-text-row{border-color:#ded9cf!important;background:#fffdfa!important;box-shadow:0 8px 22px #30271b0b!important}
+.portfolio-page:not(.dark-mode) #works .project-card-heading h3,.portfolio-page:not(.dark-mode) #works .project-card-description,.portfolio-page:not(.dark-mode) #works .project-text-heading h3,.portfolio-page:not(.dark-mode) #works .project-gallery-copy p{color:#302e2a!important}
+.portfolio-page:not(.dark-mode) #works .project-gallery-copy small,.portfolio-page:not(.dark-mode) #works .project-count{color:#6e6a62!important}
+.portfolio-page:not(.dark-mode) #works .project-preview{background:#f0ede7!important;color:#514b43}
+.portfolio-page:not(.dark-mode) .certificates-section{background:#f7f5f0!important;color:#282622!important}
+.portfolio-page:not(.dark-mode) .certificate-gallery-card,.portfolio-page:not(.dark-mode) .portfolio-certificate-card{border-color:#ded9cf!important;background:#fffdfa!important;color:#282622!important;box-shadow:0 8px 22px #30271b0b!important}
+.portfolio-page:not(.dark-mode) .certificate-gallery-info strong,.portfolio-page:not(.dark-mode) .certificate-gallery-info span,.portfolio-page:not(.dark-mode) .certificate-gallery-info small{color:#302e2a}
+.portfolio-page:not(.dark-mode) .certificates-empty{border-color:#c9c3b9;color:#69645c}
+.portfolio-page:not(.dark-mode) .connect-card{border-color:#ded9cf!important;background:#fffdfa!important;color:#292722!important}
+.portfolio-page:not(.dark-mode) .site-footer{background:#ebe8e1!important;color:#4e4a43!important}
+.portfolio-page:not(.dark-mode) .site-footer a{color:#38352f}
+.portfolio-dashboard .dashboard-main,.portfolio-dashboard .dashboard-content{min-width:0}

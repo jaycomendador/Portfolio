@@ -85,3 +85,15 @@
 .portfolio-page .github-day.level-3,.portfolio-page .github-legend .level-3{background:#a0a0a0}
 .portfolio-page .github-day.level-4,.portfolio-page .github-legend .level-4{background:#e2e2e2}
 .portfolio-page .github-month-label,.portfolio-page .github-weekday-labels,.portfolio-page .github-legend,.portfolio-page .github-activity-summary span{color:#aaa!important}
+
+/* Keep contribution copy and controls readable on the public light theme. */
+.portfolio-page:not(.dark-mode) .github-activity-section,.portfolio-page:not(.dark-mode) .github-contribution-card{border-color:#ded9cf!important;background:#fffdfa!important;color:#302e2a!important}
+.portfolio-page:not(.dark-mode) .github-activity-heading h2,.portfolio-page:not(.dark-mode) .github-activity-heading .eyebrow,.portfolio-page:not(.dark-mode) .github-activity-heading>a,.portfolio-page:not(.dark-mode) .github-activity-footer>a{color:#302e2a!important}
+.portfolio-page:not(.dark-mode) .github-activity-summary strong{color:#302e2a!important}
+.portfolio-page:not(.dark-mode) .github-month-label,.portfolio-page:not(.dark-mode) .github-weekday-labels,.portfolio-page:not(.dark-mode) .github-legend,.portfolio-page:not(.dark-mode) .github-activity-summary span,.portfolio-page:not(.dark-mode) .github-activity-message{color:#69645c!important}
+.portfolio-page:not(.dark-mode) .github-day.level-0,.portfolio-page:not(.dark-mode) .github-legend .level-0{background:#e9e6df}
+.portfolio-page:not(.dark-mode) .github-day.level-1,.portfolio-page:not(.dark-mode) .github-legend .level-1{background:#b6d8bd}
+.portfolio-page:not(.dark-mode) .github-day.level-2,.portfolio-page:not(.dark-mode) .github-legend .level-2{background:#7fbd8b}
+.portfolio-page:not(.dark-mode) .github-day.level-3,.portfolio-page:not(.dark-mode) .github-legend .level-3{background:#438c58}
+.portfolio-page:not(.dark-mode) .github-day.level-4,.portfolio-page:not(.dark-mode) .github-legend .level-4{background:#216739}
+.portfolio-page:not(.dark-mode) .github-graph-scroll{scrollbar-color:#aaa398 #eeeae2}
