@@ -3,8 +3,9 @@ import type { CSSProperties, FormEvent } from 'react';
 import { ArrowLeft, ArrowRight, Atom, Award, Braces, ChevronRight, Code2, Coffee, Database, ExternalLink, FileText, GitBranch, Globe2, Layers, Leaf, Loader2, LogIn, Menu, Palette, PanelsTopLeft, Phone, Server, X, Monitor, Smartphone, PenTool } from 'lucide-react';
 import LoginModal from './components/LoginModal/LoginModal';
 import { resolvePortfolioAsset } from './portfolioData';
-import { fetchPortfolioContent } from './lib/portfolio';
+import { fetchPortfolioContent, isPortfolioContent } from './lib/portfolio';
 import type { PortfolioContent } from './lib/portfolio';
+import { supabase } from './lib/supabase';
 
 const GitHubIcon = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.5a10.5 10.5 0 0 0-3.32 20.46c.52.1.72-.22.72-.5v-1.96c-2.93.64-3.55-1.24-3.55-1.24-.48-1.22-1.17-1.55-1.17-1.55-.96-.65.07-.64.07-.64 1.06.08 1.62 1.09 1.62 1.09.94 1.61 2.47 1.14 3.07.87.1-.68.37-1.14.67-1.4-2.34-.27-4.8-1.17-4.8-5.2 0-1.15.41-2.09 1.08-2.83-.11-.27-.47-1.34.1-2.8 0 0 .88-.28 2.89 1.08A10 10 0 0 1 12 8.14c.9 0 1.8.12 2.64.36 2.01-1.36 2.89-1.08 2.89-1.08.57 1.46.21 2.53.1 2.8.67.74 1.08 1.68 1.08 2.83 0 4.04-2.47 4.92-4.82 5.18.38.33.72.97.72 1.96v2.9c0 .28.19.61.73.5A10.5 10.5 0 0 0 12 1.5Z" /></svg>;
 const FacebookIcon = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.5 21v-8h2.7l.4-3h-3.1V8.1c0-.87.24-1.46 1.5-1.46h1.6V3.96c-.28-.04-1.22-.12-2.32-.12-2.3 0-3.88 1.4-3.88 3.98V10H7.8v3h2.6v8h3.1Z" /></svg>;
@@ -45,8 +46,6 @@ export default function App() {
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [activeSection, setActiveSection] = useState('home');
   const [loginModalOpen, setLoginModalOpen] = useState(false);
-  // The public site intentionally opens in its dark presentation.
-  const darkMode = true;
   const [selectedCertificate, setSelectedCertificate] = useState(null);
   const [certificateZoomed, setCertificateZoomed] = useState(false);
   const [certificateClosing, setCertificateClosing] = useState(false);
@@ -99,6 +98,28 @@ export default function App() {
       window.clearTimeout(revealTimer);
     };
   }, [loadAttempt]);
+  useEffect(() => {
+    document.documentElement.dataset.theme = 'dark';
+  }, []);
+  useEffect(() => {
+    if (!supabase) return undefined;
+    const channel = supabase.channel('portfolio-content-live-updates')
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'portfolio_content', filter: 'id=eq.main' }, (payload) => {
+        const updatedContent = (payload.new as { content?: unknown }).content;
+        if (isPortfolioContent(updatedContent)) setPortfolioData(updatedContent);
+      })
+      .subscribe();
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === 'visible') void fetchPortfolioContent().then(setPortfolioData).catch(() => {});
+    };
+    window.addEventListener('focus', refreshWhenVisible);
+    document.addEventListener('visibilitychange', refreshWhenVisible);
+    return () => {
+      window.removeEventListener('focus', refreshWhenVisible);
+      document.removeEventListener('visibilitychange', refreshWhenVisible);
+      void supabase.removeChannel(channel);
+    };
+  }, []);
   useEffect(() => {
     const animatedItems = document.querySelectorAll<HTMLElement>('[data-scroll-animation], .portfolio-page > section[id], .github-activity-section');
     const motionBySection = { home: 'zoom', about: 'rise', skills: 'flip', works: 'slide', services: 'rise', certificates: 'zoom', connect: 'slide' };
@@ -209,7 +230,7 @@ export default function App() {
   const arsenalLevels = portfolioData.skills.arsenalLevels;
   const marqueePercent = (skill: string) => programmingLanguagePercentages[skill] ?? arsenalLevels[skill] ?? 0;
   return (
-    <main className={darkMode ? 'portfolio-page dark-mode' : 'portfolio-page'} aria-busy={isLoading}>
+    <main className="portfolio-page dark-mode" aria-busy={isLoading}>
       {isLoading && <div className="portfolio-loader" role="status" aria-label={`Welcome to ${portfolioContent.fullName || portfolioContent.name}'s portfolio`}><div className="portfolio-loader-copy"><span className="portfolio-loader-label">WELCOME TO MY PORTFOLIO</span><h1>Hi, I&apos;m <span>{portfolioContent.name}</span></h1><p className="portfolio-loader-second-greeting">Hello there! Glad you&apos;re here.</p></div><div className="portfolio-loader-track" aria-hidden="true"><span /></div></div>}
       <header className="site-header shell">
           <a className="brand" href="#home"><img src="/logo.png" alt="" /><span>{portfolioContent.fullName || portfolioContent.name}</span></a>

@@ -1781,3 +1781,65 @@ html{scroll-padding-top:76px}
 /* Pair both skill labels inside the circular portrait frame. */
 .portfolio-page #home .hero-float-fullstack{inset-inline-start:calc(50% - 4px)!important;inset-inline-end:auto!important;inset-block-start:64%!important;inset-block-end:auto!important;width:max-content!important;max-width:calc(50% - 8px)!important;white-space:nowrap;transform:translateX(-100%)}
 .portfolio-page #home .hero-float.hero-float-node{inset-inline-start:calc(50% + 4px)!important;inset-inline-end:auto!important;inset-block-start:64%!important;inset-block-end:auto!important;width:max-content!important;min-width:0!important;max-width:calc(50% - 8px)!important;white-space:nowrap;transform:none}
+
+/* Prevent decorative layers and long content from widening public routes. */
+.portfolio-page{width:100%;max-width:100%;overflow-x:clip}
+.portfolio-page main,.portfolio-page section,.portfolio-page .shell{min-width:0}
+.portfolio-page img,.portfolio-page video{max-width:100%}
+@media(max-width:380px){.portfolio-page .shell{width:calc(100% - 24px)!important}.portfolio-page .site-header{padding-inline:12px!important}.portfolio-page .hero-stats article{min-width:0}.portfolio-page .hero-stats strong{overflow-wrap:anywhere}}
+
+/* Restore legible text and controls in dialogs on the public light theme. */
+.portfolio-page:not(.dark-mode) .project-detail-panel{border-color:#ded9cf!important;background:#fffdfa!important;color:#282622!important;box-shadow:-20px 0 60px #30271b22!important}
+.portfolio-page:not(.dark-mode) .project-detail-panel .project-text-heading h2,.portfolio-page:not(.dark-mode) .project-detail-description,.portfolio-page:not(.dark-mode) .project-detail-meta p{color:#302e2a!important}
+.portfolio-page:not(.dark-mode) .project-detail-panel .project-text-heading>span{border-color:#ded9cf!important;background:#f4f2ed!important;color:#514b43!important}
+.portfolio-page:not(.dark-mode) .project-detail-meta>span,.portfolio-page:not(.dark-mode) .skills-marquee-label,.portfolio-page:not(.dark-mode) .service-number,.portfolio-page:not(.dark-mode) .about-profile-role,.portfolio-page:not(.dark-mode) .connect-heading small,.portfolio-page:not(.dark-mode) .certificate-gallery-index{color:#625f58!important}
+.portfolio-page:not(.dark-mode) .project-detail-close{border-color:#d7d3cb!important;background:#f4f2ed!important;color:#302e2a!important}
+.portfolio-page:not(.dark-mode) .certificate-modal{border-color:#ded9cf!important;background:#fffdfa!important;color:#282622!important;box-shadow:0 24px 72px #30271b25!important}
+.portfolio-page:not(.dark-mode) .certificate-modal>header,.portfolio-page:not(.dark-mode) .certificate-modal>footer{border-color:#e5e0d7!important}
+.portfolio-page:not(.dark-mode) .certificate-modal>header h2{color:#282622!important}
+.portfolio-page:not(.dark-mode) .certificate-modal>header p:last-child{color:#625f58!important}
+.portfolio-page:not(.dark-mode) .certificate-modal>header button,.portfolio-page:not(.dark-mode) .certificate-zoom-button{border-color:#d7d3cb!important;background:#f4f2ed!important;color:#302e2a!important}
+.portfolio-page:not(.dark-mode) .certificate-modal-content{border-color:#ded9cf!important;background:#f4f2ed!important;color:#282622!important}
+.portfolio-page:not(.dark-mode) .certificate-modal>footer a{color:#514b43!important}
+
+/* Light mode keeps the portfolio's editorial red accent with clear paper surfaces. */
+.portfolio-page:not(.dark-mode){background:#f5f3ef;color:#242321}
+.portfolio-page:not(.dark-mode) .site-header{background:#f8f7f2ed;border-color:#dedbd4}
+.portfolio-page:not(.dark-mode) .brand,.portfolio-page:not(.dark-mode) .nav-links a,.portfolio-page:not(.dark-mode) .hero h1,.portfolio-page:not(.dark-mode) .hero h2,.portfolio-page:not(.dark-mode) .hero .intro,.portfolio-page:not(.dark-mode) .section-title h2,.portfolio-page:not(.dark-mode) .arsenal-heading h2,.portfolio-page:not(.dark-mode) .connect-heading h2{color:#242321}
+.portfolio-page:not(.dark-mode) .nav-links a:hover,.portfolio-page:not(.dark-mode) .nav-links a.active{color:#a81420}
+.portfolio-page:not(.dark-mode) #home.hero-section{background:#f2efe9!important}
+.portfolio-page:not(.dark-mode) #home.hero-section::before{color:#b51d27;opacity:.12}
+.portfolio-page:not(.dark-mode) #home .hero h1 span,.portfolio-page:not(.dark-mode) .eyebrow,.portfolio-page:not(.dark-mode) .section-title span,.portfolio-page:not(.dark-mode) .project-count{color:#69645c}
+.portfolio-page:not(.dark-mode) #home .hero-scroll-object{border-color:#b51d27!important;background:#e5e0d7!important;box-shadow:0 16px 42px #30271b20!important}
+.portfolio-page:not(.dark-mode) #home .hero-orbit-label text{fill:#514b43}
+.portfolio-page:not(.dark-mode) #home .hero-float{border-color:#d4cec3;background:#fbfaf7;color:#38342e;box-shadow:0 8px 20px #30271b18}
+.portfolio-page:not(.dark-mode) .hero-stats{border-color:#d2ccc1;background:#fbfaf7}
+.portfolio-page:not(.dark-mode) .hero-stats article{border-color:#ded9d0}
+.portfolio-page:not(.dark-mode) .hero-stats strong,.portfolio-page:not(.dark-mode) .hero-stats article>span{color:#282622}
+.portfolio-page:not(.dark-mode) .about-section,.portfolio-page:not(.dark-mode) .skills-section,.portfolio-page:not(.dark-mode) #works.content-section,.portfolio-page:not(.dark-mode) .services-section,.portfolio-page:not(.dark-mode) .certificates-section,.portfolio-page:not(.dark-mode) .connect-section{background:#f7f5f0!important;color:#282622}
+.portfolio-page:not(.dark-mode) .about-card,.portfolio-page:not(.dark-mode) .arsenal-column,.portfolio-page:not(.dark-mode) .service-card,.portfolio-page:not(.dark-mode) .portfolio-certificate-card,.portfolio-page:not(.dark-mode) .certificate-gallery-card,.portfolio-page:not(.dark-mode) .project-text-row,.portfolio-page:not(.dark-mode) .project-card{border-color:#ded9cf!important;background:#fffdfa!important;color:#282622;box-shadow:0 8px 22px #30271b0b}
+.portfolio-page:not(.dark-mode) .about-card h2,.portfolio-page:not(.dark-mode) .about-card h3,.portfolio-page:not(.dark-mode) .about-card p:not(.eyebrow),.portfolio-page:not(.dark-mode) .arsenal-column h3,.portfolio-page:not(.dark-mode) .arsenal-column li,.portfolio-page:not(.dark-mode) .project-text-heading h3,.portfolio-page:not(.dark-mode) .project-gallery-copy p,.portfolio-page:not(.dark-mode) .project-card-heading h3,.portfolio-page:not(.dark-mode) .project-card-description,.portfolio-page:not(.dark-mode) .service-card h3,.portfolio-page:not(.dark-mode) .service-card p,.portfolio-page:not(.dark-mode) .certificate-gallery-info strong{color:#302e2a}
+.portfolio-page:not(.dark-mode) .arsenal-column li small,.portfolio-page:not(.dark-mode) .certificate-gallery-info span,.portfolio-page:not(.dark-mode) .certificate-gallery-info small,.portfolio-page:not(.dark-mode) .project-gallery-copy small{color:#6e6a62}
+.portfolio-page:not(.dark-mode) .arsenal-item-icon,.portfolio-page:not(.dark-mode) .service-icon,.portfolio-page:not(.dark-mode) .project-preview{background:#f0ede7;color:#514b43}
+.portfolio-page:not(.dark-mode) .skill-level,.portfolio-page:not(.dark-mode) .proficiency-track{background:#e4e0d8}
+.portfolio-page:not(.dark-mode) .project-tech-list li,.portfolio-page:not(.dark-mode) .service-tags span{border-color:#ddd7ce;color:#5d574e}
+.portfolio-page:not(.dark-mode) .connect-card{border-color:#ded9cf;background:#fffdfa;color:#292722}
+.portfolio-page:not(.dark-mode) .connect-card small,.portfolio-page:not(.dark-mode) .connect-card strong{color:#514d45}
+.portfolio-page:not(.dark-mode) .site-footer{background:#ebe8e1;color:#4e4a43}
+.portfolio-page:not(.dark-mode) .site-footer a{color:#38352f}
+.portfolio-page:not(.dark-mode) .mobile-theme-button{border-color:#d8d2c8;color:#3d3932}
+@media(max-width:760px){.portfolio-page:not(.dark-mode) .nav-links{background:#fbfaf7;border-color:#ded9cf}.portfolio-page:not(.dark-mode) .theme-button{display:none}.portfolio-page:not(.dark-mode) .mobile-theme-button{display:flex}}
+
+.portfolio-page .theme-button{width:36px;height:36px;flex:0 0 36px;padding:0;justify-content:center;border-color:#ffffff26;border-radius:0!important;background:#ffffff08;color:#edb49b;box-shadow:none;transform:none;transition:background-color .18s ease,border-color .18s ease,color .18s ease}
+.portfolio-page .theme-button:hover{background:#ffffff14;box-shadow:none}
+.portfolio-page:not(.dark-mode) .theme-button{border-color:transparent;background:transparent;color:#514b43}
+.portfolio-page:not(.dark-mode) .theme-button:hover{border-color:transparent;background:#30271b0b}
+.portfolio-page .mobile-theme-button{width:40px;height:40px;justify-content:center;margin:4px 0 0 auto;padding:0;border:0;border-radius:0;background:transparent;color:#ddd8ce}
+.portfolio-page:not(.dark-mode) .mobile-theme-button{border-color:transparent;background:transparent;color:#38352f}
+.portfolio-page .mobile-theme-button:hover{background:#30271b0b;color:inherit}
+.portfolio-page .mobile-theme-button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.portfolio-page .theme-button:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.portfolio-page .theme-button svg{animation:theme-icon-toggle .32s cubic-bezier(.16,1,.3,1) both;transform-origin:center}
+@keyframes theme-icon-toggle{from{opacity:0;transform:rotate(-60deg) scale(.72)}to{opacity:1;transform:rotate(0) scale(1)}}
+@media(prefers-reduced-motion:reduce){.portfolio-page .theme-button svg{animation:none}}
+

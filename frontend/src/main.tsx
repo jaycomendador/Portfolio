@@ -4,6 +4,7 @@ import './index.css'
 import './projects.css'
 import './certificates.css'
 import './dashboard.css'
+import './theme-overrides.css'
 import App from './App'
 import Dashboard from './components/Dashboard'
 

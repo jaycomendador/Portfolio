@@ -101,3 +101,13 @@
 .portfolio-page .certificate-modal>header,.portfolio-page .certificate-modal>footer{border-color:#333!important}
 .portfolio-page .certificate-modal>header button{border-color:#444!important;background:#1a1a1a!important;color:#eee!important}
 .portfolio-page .certificate-modal>footer a{color:#eee!important}
+.portfolio-page:not(.dark-mode) .certificate-text-card .certificate-text-kicker{color:#756017!important}
+.portfolio-page:not(.dark-mode) .certificate-text-issuer{color:#625f58!important}
+.portfolio-page:not(.dark-mode) .certificate-text-open{color:#803a25!important}
+.portfolio-page:not(.dark-mode) .certificate-modal{border-color:#ded9cf!important;background:#fffdfa!important;color:#282622!important;box-shadow:0 24px 72px #30271b25!important}
+.portfolio-page:not(.dark-mode) .certificate-modal>header,.portfolio-page:not(.dark-mode) .certificate-modal>footer{border-color:#e5e0d7!important}
+.portfolio-page:not(.dark-mode) .certificate-modal>header h2{color:#282622!important}
+.portfolio-page:not(.dark-mode) .certificate-modal>header p:last-child{color:#625f58!important}
+.portfolio-page:not(.dark-mode) .certificate-modal>header button,.portfolio-page:not(.dark-mode) .certificate-zoom-button{border-color:#d7d3cb!important;background:#f4f2ed!important;color:#302e2a!important}
+.portfolio-page:not(.dark-mode) .certificate-modal-content{border-color:#ded9cf!important;background:#f4f2ed!important;color:#282622!important}
+.portfolio-page:not(.dark-mode) .certificate-modal>footer a{color:#514b43!important}

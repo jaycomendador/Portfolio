@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ChangeEvent } from 'react';
-import { ArrowUpRight, Award, BriefcaseBusiness, Check, ChevronRight, CircleAlert, Code2, FolderKanban, LayoutDashboard, LoaderCircle, LogOut, Mail, Plus, RotateCcw, Save, Settings2, Trash2, UserRound } from 'lucide-react';
+import { ArrowLeft, Award, BriefcaseBusiness, Check, ChevronRight, CircleAlert, Code2, FolderKanban, LayoutDashboard, LoaderCircle, LogOut, Mail, Moon, Plus, RotateCcw, Save, Sun, Trash2, UserRound, Pencil, X } from 'lucide-react';
+import Swal from 'sweetalert2';
 import LoginModal from './LoginModal/LoginModal';
 import { getProjectStatusCategory, PORTFOLIO_ADMIN_EMAIL, PROJECT_STATUS_CATEGORIES, fetchPortfolioContent, savePortfolioContent } from '../lib/portfolio';
 import type { PortfolioContent, PortfolioProject, PortfolioService, PortfolioCertificate, PortfolioSocial } from '../lib/portfolio';
@@ -18,6 +19,21 @@ const sections = [
 
 type SectionId = (typeof sections)[number]['id'];
 type DashboardStatus = 'checking' | 'login' | 'denied' | 'ready' | 'error';
+type SkillGroupKey = 'frontend' | 'backend' | 'programmingLanguages' | 'fullStack' | 'tools';
+type SkillCategory = 'All' | SkillGroupKey;
+
+const skillCategories: Array<{ id: SkillCategory; label: string }> = [
+  { id: 'All', label: 'All skills' },
+  { id: 'frontend', label: 'Frontend' },
+  { id: 'backend', label: 'Backend' },
+  { id: 'programmingLanguages', label: 'Languages' },
+  { id: 'fullStack', label: 'Full stack' },
+  { id: 'tools', label: 'Tools & design' },
+];
+
+const swalPopupClass = () => `dashboard-swal${document.documentElement.dataset.theme === 'light' ? ' is-light' : ''}`;
+const dashboardToast = (title: string, icon: 'success' | 'error' | 'info' = 'success') => Swal.fire({ toast: true, position: 'top-end', showConfirmButton: false, timer: 2400, timerProgressBar: true, width: 310, icon, title, customClass: { popup: `${swalPopupClass()} dashboard-swal-toast` } });
+const confirmDashboardAction = (options: { title: string; text: string; confirmButtonText: string; cancelButtonText: string }) => Swal.fire({ ...options, icon: 'warning', showCancelButton: true, width: 340, customClass: { popup: swalPopupClass(), confirmButton: 'dashboard-swal-confirm', cancelButton: 'dashboard-swal-cancel' }, buttonsStyling: false });
 
 function Field({
   id,
@@ -74,115 +90,113 @@ function SelectField({
   );
 }
 
-function StringListField({
-  id,
+function SkillCards({
   label,
+  category,
   values,
+  allSkills,
   onChange,
+  onAdd,
 }: {
-  id: string;
   label: string;
+  category: SkillGroupKey;
   values: string[];
+  allSkills: PortfolioContent['skills'];
   onChange: (values: string[]) => void; // eslint-disable-line no-unused-vars
+  onAdd: (category: SkillGroupKey, value: string) => void; // eslint-disable-line no-unused-vars
 }) {
+  const addSkill = async () => {
+    const result = await Swal.fire({
+      title: 'Add a skill',
+      html: `<div class="dashboard-swal-form"><label><span>Category</span><select id="dashboard-skill-category" class="dashboard-swal-select">${skillCategories.filter(({ id }) => id !== 'All').map(({ id, label: categoryLabel }) => `<option value="${id}"${id === category ? ' selected' : ''}>${categoryLabel}</option>`).join('')}</select></label><label><span>Skill or technology</span><select id="dashboard-skill-choice" class="dashboard-swal-select"></select></label><label id="dashboard-custom-skill-row" class="dashboard-swal-custom-row" hidden><span>Custom skill</span><input id="dashboard-custom-skill" class="dashboard-swal-input" type="text" maxlength="60" placeholder="Enter a skill name" /></label></div>`,
+      showCancelButton: true,
+      confirmButtonText: 'Add skill',
+      cancelButtonText: 'Cancel',
+      focusConfirm: false,
+      customClass: { popup: swalPopupClass(), confirmButton: 'dashboard-swal-confirm', cancelButton: 'dashboard-swal-cancel' },
+      buttonsStyling: false,
+      didOpen: (popup) => {
+        const categorySelect = popup.querySelector<HTMLSelectElement>('#dashboard-skill-category');
+        const skillSelect = popup.querySelector<HTMLSelectElement>('#dashboard-skill-choice');
+        const customRow = popup.querySelector<HTMLLabelElement>('#dashboard-custom-skill-row');
+        if (!categorySelect || !skillSelect || !customRow) return;
+        const refreshOptions = () => {
+          const options = skillOptionsByCategory[categorySelect.value as SkillGroupKey];
+          skillSelect.innerHTML = `${options.map((skill) => `<option value="${skill}">${skill}</option>`).join('')}<option value="__custom__">Enter a custom skill…</option>`;
+          customRow.hidden = skillSelect.value !== '__custom__';
+        };
+        categorySelect.addEventListener('change', refreshOptions);
+        skillSelect.addEventListener('change', () => { customRow.hidden = skillSelect.value !== '__custom__'; });
+        refreshOptions();
+      },
+      preConfirm: () => {
+        const popup = Swal.getPopup();
+        const targetCategory = popup?.querySelector<HTMLSelectElement>('#dashboard-skill-category')?.value as SkillGroupKey | undefined;
+        const selectedSkill = popup?.querySelector<HTMLSelectElement>('#dashboard-skill-choice')?.value;
+        const customSkill = popup?.querySelector<HTMLInputElement>('#dashboard-custom-skill')?.value.trim();
+        const name = selectedSkill === '__custom__' ? customSkill : selectedSkill;
+        if (!targetCategory || !name) {
+          Swal.showValidationMessage('Choose a skill or enter a custom one.');
+          return undefined;
+        }
+        const existing = targetCategory === 'programmingLanguages' ? Object.keys(allSkills.programmingLanguages) : allSkills[targetCategory];
+        if (existing.some((value) => value.toLowerCase() === name.toLowerCase())) {
+          Swal.showValidationMessage('That skill is already in this category.');
+          return undefined;
+        }
+        return { category: targetCategory, name };
+      },
+    });
+    if (result.isConfirmed && result.value) onAdd(result.value.category, result.value.name);
+  };
   return (
-    <Field
-      id={id}
-      label={label}
-      value={values.join('\n')}
-      multiline
-      help="One item per line."
-      onChange={(value) => onChange(value.split('\n').map((item) => item.trim()).filter(Boolean))}
-    />
+    <section className="dashboard-skill-group">
+      <header><div><h3>{label}</h3><p>{values.length} {values.length === 1 ? 'skill' : 'skills'}</p></div><button type="button" className="dashboard-add-button" onClick={() => void addSkill()}><Plus size={14} /> Add skill</button></header>
+      <div className="dashboard-skill-card-grid">{values.map((skill, index) => <article className="dashboard-skill-card" key={`${skill}-${index}`}><Code2 size={16} /><span title={skill}>{skill}</span><button type="button" aria-label={`Remove ${skill}`} title={`Remove ${skill}`} onClick={() => onChange(values.filter((_, itemIndex) => itemIndex !== index))}><X size={14} /></button></article>)}</div>
+      {!values.length && <p className="dashboard-skill-empty">No skills added yet.</p>}
+    </section>
   );
 }
 
-function NumberRecordField({
-  id,
-  label,
-  values,
-  onChange,
-}: {
-  id: string;
-  label: string;
-  values: Record<string, number>;
-  onChange: (values: Record<string, number>) => void; // eslint-disable-line no-unused-vars
-}) {
-  return (
-    <Field
-      id={id}
-      label={label}
-      value={Object.entries(values).map(([name, value]) => `${name}: ${value}`).join('\n')}
-      multiline
-      help="One entry per line in the format Name: 75."
-      onChange={(value) => {
-        const nextValues: Record<string, number> = {};
-        value.split('\n').forEach((line) => {
-          const separator = line.lastIndexOf(':');
-          if (separator < 1) return;
-          const name = line.slice(0, separator).trim();
-          const score = Number(line.slice(separator + 1).trim());
-          if (name && Number.isFinite(score)) nextValues[name] = Math.min(100, Math.max(0, score));
-        });
-        onChange(nextValues);
-      }}
-    />
-  );
+const skillOptionsByCategory: Record<SkillGroupKey, string[]> = {
+  frontend: ['HTML', 'HTML5', 'CSS', 'CSS3', 'JavaScript', 'TypeScript', 'React', 'React.js', 'React Native', 'Next.js', 'Vue.js', 'Angular', 'Svelte', 'SolidJS', 'Astro', 'Tailwind CSS', 'Bootstrap', 'Sass', 'Vite', 'Webpack', 'Redux'],
+  backend: ['Node.js', 'Express', 'NestJS', 'PHP', 'Laravel', 'Python', 'Django', 'Flask', 'FastAPI', 'Java', 'Spring Boot', 'C#', '.NET', 'Go', 'Ruby', 'Ruby on Rails', 'Rust', 'PostgreSQL', 'MySQL', 'SQLite', 'MongoDB', 'Redis', 'Supabase', 'Firebase', 'REST APIs', 'GraphQL'],
+  programmingLanguages: ['JavaScript', 'TypeScript', 'Python', 'Java', 'PHP', 'C', 'C++', 'C#', 'Go', 'Ruby', 'Rust', 'Kotlin', 'Swift', 'Dart', 'SQL', 'HTML', 'CSS', 'R', 'Bash', 'Scala', 'Perl', 'Elixir', 'Haskell'],
+  fullStack: ['MERN Stack', 'MEAN Stack', 'PERN Stack', 'T3 Stack', 'Next.js', 'Laravel', 'Django', 'Ruby on Rails', '.NET Full Stack', 'Spring Boot Full Stack'],
+  tools: ['Figma', 'Git', 'GitHub', 'GitLab', 'Docker', 'Kubernetes', 'Postman', 'VS Code', 'Linux', 'Jira', 'Adobe XD', 'Canva', 'Webpack', 'Vite', 'npm', 'Yarn', 'pnpm'],
+};
+const technologyCatalog = [...new Set(Object.values(skillOptionsByCategory).flat())];
+
+function TechnologySuggestions({ project, onApply }: { project: PortfolioProject; onApply: (technologies: string[]) => void }) { // eslint-disable-line no-unused-vars
+  const [suggestions, setSuggestions] = useState<string[]>([]);
+  const [scanned, setScanned] = useState(false);
+  const detect = () => {
+    const text = `${project.name} ${project.detail} ${project.url} ${project.technologies}`.toLowerCase();
+    const alreadyListed = project.technologies.split(',').map((item) => item.trim().toLowerCase()).filter(Boolean);
+    setSuggestions(technologyCatalog.filter((technology) => {
+      const name = technology.toLowerCase();
+      const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      return new RegExp(`(^|[^a-z0-9])${escaped}([^a-z0-9]|$)`, 'i').test(text) && !alreadyListed.includes(name);
+    }));
+    setScanned(true);
+  };
+  const apply = () => {
+    const existing = project.technologies.split(',').map((item) => item.trim()).filter(Boolean);
+    onApply([...existing, ...suggestions]);
+    setSuggestions([]);
+  };
+  return <div className="dashboard-tech-suggestions"><div><button type="button" className="dashboard-inline-link" onClick={detect}><Code2 size={14} /> Suggest from project details</button><small>Scans the name, description, link, and technologies you entered.</small></div>{scanned && <div className="dashboard-tech-suggestion-results">{suggestions.length ? <><span>Review suggestions</span><div>{suggestions.map((technology) => <span key={technology}>{technology}</span>)}</div><button type="button" className="dashboard-secondary-button" onClick={apply}>Add suggestions</button></> : <span>No technologies detected. You can enter them above.</span>}</div>}</div>;
 }
 
 function ItemActions({ onRemove }: { onRemove: () => void }) {
+  const confirmRemove = async () => {
+    const result = await confirmDashboardAction({ title: 'Delete this item?', text: 'This will be included the next time you save changes.', confirmButtonText: 'Delete', cancelButtonText: 'Cancel' });
+    if (result.isConfirmed) onRemove();
+  };
   return (
-    <button className="dashboard-remove" type="button" onClick={onRemove} aria-label="Remove item">
+    <button className="dashboard-remove" type="button" onClick={() => void confirmRemove()} aria-label="Remove item">
       <Trash2 size={15} /> Remove
     </button>
-  );
-}
-
-function ProjectField({
-  id,
-  label,
-  value,
-  onChange,
-  multiline = false,
-}: {
-  id: string;
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  multiline?: boolean;
-}) {
-  return (
-    <label className="dashboard-project-field" htmlFor={id}>
-      <span className="dashboard-project-field-label">{label}</span>
-      {multiline ? (
-        <textarea id={id} className="dashboard-project-input" rows={3} value={value} onChange={(event) => onChange(event.target.value)} />
-      ) : (
-        <input id={id} className="dashboard-project-input" value={value} onChange={(event) => onChange(event.target.value)} />
-      )}
-    </label>
-  );
-}
-
-function ProjectStatus({
-  id,
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  id: string;
-  label: string;
-  value: string;
-  options: Array<{ value: string; label: string }>;
-  onChange: (value: string) => void;
-}) {
-  return (
-    <label className="dashboard-project-field" htmlFor={id}>
-      <span className="dashboard-project-field-label">{label}</span>
-      <select id={id} className="dashboard-project-select" value={value} onChange={(event) => onChange(event.target.value)}>
-        {options.map((option) => <option value={option.value} key={option.value}>{option.label}</option>)}
-      </select>
-    </label>
   );
 }
 
@@ -192,10 +206,14 @@ function Dashboard() {
   const [activeSection, setActiveSection] = useState<SectionId>(sectionFromPath);
   const [content, setContent] = useState<PortfolioContent | null>(null);
   const [draft, setDraft] = useState<PortfolioContent | null>(null);
+  const [theme, setTheme] = useState<'dark' | 'light'>(() => window.localStorage.getItem('portfolio-theme') === 'light' ? 'light' : 'dark');
   const [errorMessage, setErrorMessage] = useState('');
-  const [saveMessage, setSaveMessage] = useState('');
   const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
   const [retry, setRetry] = useState(0);
+  const [editingProjectIndex, setEditingProjectIndex] = useState<number | null>(null);
+  const [projectStep, setProjectStep] = useState(0);
+  const [skillCategory, setSkillCategory] = useState<SkillCategory>('All');
 
   useEffect(() => {
     const syncRoute = () => setActiveSection(sectionFromPath());
@@ -204,6 +222,8 @@ function Dashboard() {
   }, []);
 
   const navigateSection = (section: SectionId) => {
+    setEditingProjectIndex(null);
+    setProjectStep(0);
     const destination = section === 'overview' ? '/dashboard' : `/dashboard/${section}`;
     if (window.location.pathname !== destination) window.history.pushState({}, '', destination);
     setActiveSection(section);
@@ -252,23 +272,37 @@ function Dashboard() {
     [content, draft],
   );
 
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    window.localStorage.setItem('portfolio-theme', theme);
+  }, [theme]);
+  useEffect(() => {
+    const syncTheme = (event: StorageEvent) => {
+      if (event.key === 'portfolio-theme') setTheme(event.newValue === 'light' ? 'light' : 'dark');
+    };
+    window.addEventListener('storage', syncTheme);
+    return () => window.removeEventListener('storage', syncTheme);
+  }, []);
+
   const updateContent = (updater: (current: PortfolioContent) => PortfolioContent) => { // eslint-disable-line no-unused-vars
     setDraft((current) => current ? updater(current) : current);
-    setSaveMessage('');
+    setSaveError('');
   };
 
   const save = async () => {
-    if (!draft || isSaving || !hasChanges) return;
+    if (!draft || !hasChanges || isSaving) return;
+    const snapshot = JSON.stringify(draft);
     setIsSaving(true);
-    setSaveMessage('');
-    setErrorMessage('');
+    setSaveError('');
     try {
-      const saved = await savePortfolioContent(draft);
+      const saved = await savePortfolioContent(structuredClone(draft));
       setContent(saved);
-      setDraft(structuredClone(saved));
-      setSaveMessage('Changes saved and published.');
+      setDraft((current) => current && JSON.stringify(current) === snapshot ? structuredClone(saved) : current);
+      void dashboardToast('Changes saved and published');
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : 'Unable to save the portfolio.');
+      const message = error instanceof Error ? error.message : 'Unable to save changes.';
+      setSaveError(message);
+      void dashboardToast('Could not save changes', 'error');
     } finally {
       setIsSaving(false);
     }
@@ -278,7 +312,7 @@ function Dashboard() {
     if (!supabase) return;
     const { error } = await supabase.auth.signOut();
     if (error) {
-      setErrorMessage(`Unable to sign out: ${error.message}`);
+      void dashboardToast(`Unable to sign out: ${error.message}`, 'error');
       return;
     }
     setStatus('login');
@@ -348,12 +382,12 @@ function Dashboard() {
     if (activeSection === 'overview') {
       return (
         <div className="dashboard-overview">
-          <div className="dashboard-welcome"><p className="dashboard-eyebrow">PORTFOLIO CONTROL ROOM</p><h2>Welcome back, {draft.profile.name}.</h2><p>Update your public site from one place. Changes are published to Supabase when you save.</p></div>
+          <div className="dashboard-welcome"><p className="dashboard-eyebrow">PORTFOLIO CONTROL ROOM</p><h2>Welcome back, {draft.profile.name}.</h2><p>Update your public site here. Select Save changes when you are ready to publish to Supabase.</p></div>
           <div className="dashboard-stat-grid">
             <div><span>Projects</span><strong>{draft.projects.length}</strong><small>Displayed on your portfolio</small></div>
             <div><span>Services</span><strong>{draft.services.length}</strong><small>Listed on your portfolio</small></div>
             <div><span>Certificates</span><strong>{draft.certificates.length}</strong><small>Published achievements</small></div>
-            <div><span>Skills</span><strong>{draft.skills.frontend.length + draft.skills.backend.length + draft.skills.fullStack.length + draft.skills.tools.length}</strong><small>Across four groups</small></div>
+            <div><span>Skills</span><strong>{draft.skills.frontend.length + draft.skills.backend.length + Object.keys(draft.skills.programmingLanguages).length + draft.skills.fullStack.length + draft.skills.tools.length}</strong><small>Across five categories</small></div>
           </div>
           <div className="dashboard-overview-note"><Check size={18} /><p><strong>Public site is connected.</strong> Saved edits are immediately available to visitors.</p></div>
           <button type="button" className="dashboard-inline-link" onClick={() => navigateSection('profile')}>Edit profile <ChevronRight size={15} /></button>
@@ -380,31 +414,78 @@ function Dashboard() {
       );
     }
     if (activeSection === 'skills') {
+      const skillGroups: Array<{ key: SkillGroupKey; label: string; values: string[] }> = [
+        { key: 'frontend', label: 'Frontend', values: draft.skills.frontend },
+        { key: 'backend', label: 'Backend', values: draft.skills.backend },
+        { key: 'programmingLanguages', label: 'Programming languages', values: Object.keys(draft.skills.programmingLanguages) },
+        { key: 'fullStack', label: 'Full stack', values: draft.skills.fullStack },
+        { key: 'tools', label: 'Tools & design', values: draft.skills.tools },
+      ];
+      const visibleSkillGroups = skillCategory === 'All' ? skillGroups : skillGroups.filter(({ key }) => key === skillCategory);
+      const updateSkillGroup = (key: SkillGroupKey, values: string[]) => updateContent((current) => ({
+        ...current,
+        skills: {
+          ...current.skills,
+          ...(key === 'programmingLanguages'
+            ? { programmingLanguages: Object.fromEntries(values.map((name) => [name, current.skills.programmingLanguages[name] ?? 50])) }
+            : { [key]: values }),
+        },
+      }));
       return (
-        <div className="dashboard-form-grid">
-          {(['frontend', 'backend', 'fullStack', 'tools'] as const).map((group) => (
-            <StringListField key={group} id={`skills-${group}`} label={group === 'fullStack' ? 'Full stack' : group} values={draft.skills[group]} onChange={(values) => updateContent((current) => ({ ...current, skills: { ...current.skills, [group]: values } }))} />
-          ))}
-          <NumberRecordField id="skills-programming" label="Programming language proficiency" values={draft.skills.programmingLanguages} onChange={(values) => updateContent((current) => ({ ...current, skills: { ...current.skills, programmingLanguages: values } }))} />
-          <NumberRecordField id="skills-levels" label="Skill levels" values={draft.skills.skillLevels} onChange={(values) => updateContent((current) => ({ ...current, skills: { ...current.skills, skillLevels: values } }))} />
-          <NumberRecordField id="skills-arsenal" label="Displayed proficiency" values={draft.skills.arsenalLevels} onChange={(values) => updateContent((current) => ({ ...current, skills: { ...current.skills, arsenalLevels: values } }))} />
+        <div className="dashboard-skills-manager">
+          <nav className="dashboard-skill-filters" aria-label="Filter skills by category">
+            {skillCategories.map(({ id, label }) => <button key={id} type="button" className={skillCategory === id ? 'is-active' : ''} aria-pressed={skillCategory === id} onClick={() => setSkillCategory(id)}>{label}<span>{id === 'All' ? skillGroups.reduce((total, group) => total + group.values.length, 0) : skillGroups.find((group) => group.key === id)?.values.length}</span></button>)}
+          </nav>
+          <div className="dashboard-skill-groups">
+            {visibleSkillGroups.map(({ key, label, values }) => <SkillCards key={key} label={label} category={key} values={values} allSkills={draft.skills} onChange={(nextValues) => updateSkillGroup(key, nextValues)} onAdd={(targetCategory, name) => {
+              const targetValues = targetCategory === 'programmingLanguages' ? Object.keys(draft.skills.programmingLanguages) : draft.skills[targetCategory];
+              updateSkillGroup(targetCategory, [...targetValues, name]);
+              setSkillCategory(targetCategory);
+            }} />)}
+          </div>
         </div>
       );
     }
     if (activeSection === 'projects') {
+      const projectSteps = ['Project basics', 'Links & image', 'Details & status'];
+      const selectedProject = editingProjectIndex === null ? null : draft.projects[editingProjectIndex];
+      const removeProject = async (index: number) => {
+        const projectName = draft.projects[index]?.name || `Project ${index + 1}`;
+        const confirmation = await confirmDashboardAction({ title: `Delete ${projectName}?`, text: 'This will be included the next time you save changes.', confirmButtonText: 'Delete', cancelButtonText: 'Keep project' });
+        if (!confirmation.isConfirmed) return;
+        updateContent((current) => ({ ...current, projects: current.projects.filter((_, itemIndex) => itemIndex !== index) }));
+        if (editingProjectIndex === index) setEditingProjectIndex(null);
+        else if (editingProjectIndex !== null && editingProjectIndex > index) setEditingProjectIndex(editingProjectIndex - 1);
+      };
+      const addProject = () => {
+        const index = draft.projects.length;
+        updateContent((current) => ({ ...current, projects: [...current.projects, { id: `project-${Date.now()}`, name: '', detail: '', url: '', image: '', status: 'Planning', technologies: '' }] }));
+        setEditingProjectIndex(index);
+        setProjectStep(0);
+      };
+
+      if (selectedProject) {
+        return (
+          <section className="dashboard-project-editor" aria-label="Edit project">
+            <button type="button" className="dashboard-inline-link dashboard-project-back" onClick={() => setEditingProjectIndex(null)}><ArrowLeft size={15} /> All projects</button>
+            <div className="dashboard-project-editor-heading"><div><h2>{selectedProject.name || 'New project'}</h2><p>Update one part at a time. Save changes when you are ready to publish.</p></div><span>{projectStep + 1} of {projectSteps.length}</span></div>
+            <ol className="dashboard-project-steps" aria-label="Project editing steps">
+              {projectSteps.map((step, index) => <li className={index === projectStep ? 'is-current' : index < projectStep ? 'is-complete' : ''} key={step}><span>{index < projectStep ? <Check size={13} /> : index + 1}</span>{step}</li>)}
+            </ol>
+            <div className="dashboard-project-step-content">
+              {projectStep === 0 && <div className="dashboard-form-grid"><Field id={`project-${editingProjectIndex}-name`} label="Project name" value={selectedProject.name} onChange={(value) => setProject(editingProjectIndex, 'name', value)} /><Field id={`project-${editingProjectIndex}-id`} label="Project ID" value={selectedProject.id} onChange={(value) => setProject(editingProjectIndex, 'id', value)} help="Used as the project’s public identifier." /></div>}
+              {projectStep === 1 && <div className="dashboard-form-grid"><Field id={`project-${editingProjectIndex}-url`} label="Project URL" value={selectedProject.url} onChange={(value) => setProject(editingProjectIndex, 'url', value)} help="Add the live project link, if available." /><Field id={`project-${editingProjectIndex}-image`} label="Image path" value={selectedProject.image} onChange={(value) => setProject(editingProjectIndex, 'image', value)} help="Use an existing public path or asset key such as asset:crms." /></div>}
+              {projectStep === 2 && <div className="dashboard-form-grid"><div className="dashboard-tech-editor"><Field id={`project-${editingProjectIndex}-technologies`} label="Technologies" value={selectedProject.technologies} onChange={(value) => setProject(editingProjectIndex, 'technologies', value)} help="Separate technologies with commas." /><TechnologySuggestions project={selectedProject} onApply={(technologies) => setProject(editingProjectIndex, 'technologies', technologies.join(', '))} /></div><SelectField id={`project-${editingProjectIndex}-status`} label="Status category" value={getProjectStatusCategory(selectedProject.status)} options={[{ value: 'Uncategorized', label: 'Uncategorized' }, ...PROJECT_STATUS_CATEGORIES.map((category) => ({ value: category, label: category })), ...(selectedProject.status && !PROJECT_STATUS_CATEGORIES.some((category) => category.toLowerCase() === selectedProject.status.toLowerCase()) ? [{ value: selectedProject.status, label: `Other: ${selectedProject.status}` }] : [])]} onChange={(value) => setProject(editingProjectIndex, 'status', value === 'Uncategorized' ? '' : value)} /><Field id={`project-${editingProjectIndex}-detail`} label="Description" value={selectedProject.detail} multiline onChange={(value) => setProject(editingProjectIndex, 'detail', value)} /></div>}
+            </div>
+            <footer className="dashboard-project-step-actions"><button type="button" className="dashboard-secondary-button" onClick={() => projectStep === 0 ? setEditingProjectIndex(null) : setProjectStep((step) => step - 1)}>{projectStep === 0 ? 'Cancel' : <><ArrowLeft size={14} /> Back</>}</button>{projectStep < projectSteps.length - 1 ? <button type="button" className="dashboard-save-button" onClick={() => setProjectStep((step) => step + 1)}>Next step <ChevronRight size={15} /></button> : <button type="button" className="dashboard-save-button" onClick={() => setEditingProjectIndex(null)}><Check size={15} /> Done editing</button>}</footer>
+          </section>
+        );
+      }
+
       return (
         <div className="dashboard-projects">
-          {draft.projects.map((project, index) => (
-            <article className="dashboard-project-card" key={`${project.id}-${index}`}>
-              <header className="dashboard-project-card-header"><strong className="dashboard-project-card-name" title={project.name || `Project ${index + 1}`}>{project.name || `Project ${index + 1}`}</strong><ItemActions onRemove={() => updateContent((current) => ({ ...current, projects: current.projects.filter((_, itemIndex) => itemIndex !== index) }))} /></header>
-              <div className="dashboard-project-card-body">
-                {(['id', 'name', 'url', 'image', 'technologies'] as const).map((key) => <Field key={key} id={`project-${index}-${key}`} label={key} value={project[key]} help={key === 'image' ? 'Existing public path or asset key such as asset:crms.' : undefined} onChange={(value) => setProject(index, key, value)} />)}
-                <SelectField id={`project-${index}-status`} label="Status category" value={getProjectStatusCategory(project.status)} options={[{ value: 'Uncategorized', label: 'Uncategorized' }, ...PROJECT_STATUS_CATEGORIES.map((category) => ({ value: category, label: category })), ...(project.status && !PROJECT_STATUS_CATEGORIES.some((category) => category.toLowerCase() === project.status.toLowerCase()) ? [{ value: project.status, label: `Other: ${project.status}` }] : [])]} onChange={(value) => setProject(index, 'status', value === 'Uncategorized' ? '' : value)} />
-                <Field id={`project-${index}-detail`} label="Description" value={project.detail} multiline onChange={(value) => setProject(index, 'detail', value)} />
-              </div>
-            </article>
-          ))}
-          <button type="button" className="dashboard-add-button" onClick={() => updateContent((current) => ({ ...current, projects: [...current.projects, { id: `project-${Date.now()}`, name: '', detail: '', url: '', image: '', status: 'Planning', technologies: '' }] }))}><Plus size={16} /> Add project</button>
+          <div className="dashboard-projects-heading"><div><h2>Projects</h2><p>{draft.projects.length} {draft.projects.length === 1 ? 'project' : 'projects'} in your portfolio</p></div><button type="button" className="dashboard-add-button" onClick={addProject}><Plus size={16} /> Add project</button></div>
+          {draft.projects.length ? <div className="dashboard-project-card-grid">{draft.projects.map((project, index) => <article className="dashboard-project-summary" key={`${project.id}-${index}`}><div className="dashboard-project-summary-top"><span className="dashboard-project-icon"><FolderKanban size={17} /></span><span className="dashboard-project-status">{getProjectStatusCategory(project.status) || 'Uncategorized'}</span></div><h3 title={project.name || `Project ${index + 1}`}>{project.name || `Project ${index + 1}`}</h3><p>{project.detail || 'No description added yet.'}</p><div className="dashboard-project-summary-meta">{project.technologies ? project.technologies.split(',').map((technology) => technology.trim()).filter(Boolean).slice(0, 3).map((technology) => <span key={technology}>{technology}</span>) : <span>No technologies listed</span>}</div><footer><button type="button" className="dashboard-project-edit" onClick={() => { setEditingProjectIndex(index); setProjectStep(0); }}><Pencil size={14} /> Edit</button><button type="button" className="dashboard-remove" onClick={() => removeProject(index)} aria-label={`Delete ${project.name || `project ${index + 1}`}`}><Trash2 size={14} /> Delete</button></footer></article>)}</div> : <div className="dashboard-project-empty"><FolderKanban size={21} /><strong>No projects yet</strong><span>Add your first project to get started.</span><button type="button" className="dashboard-add-button" onClick={addProject}><Plus size={16} /> Add project</button></div>}
         </div>
       );
     }
@@ -461,35 +542,39 @@ function Dashboard() {
   const activeSectionTitle = activeSection === 'overview' ? 'Dashboard' : sections.find((section) => section.id === activeSection)?.label || 'Dashboard';
 
   return (
-    <main className="portfolio-dashboard">
+    <main className={`portfolio-dashboard${theme === 'light' ? ' theme-light' : ''}`}>
       <aside className="dashboard-sidebar">
         <a href="/" className="dashboard-brand"><span className="dashboard-brand-mark">JC</span><span>Portfolio<span>CONTROL ROOM</span></span></a>
         <nav className="dashboard-nav" aria-label="Dashboard sections">
           {['WORKSPACE', 'PORTFOLIO', 'SETTINGS'].map((group) => <div className="dashboard-nav-group" key={group}><div className="dashboard-sidebar-label">{group}</div>{sections.filter((section) => section.group === group).map((section) => { const Icon = section.icon; return <a key={section.id} href={section.id === 'overview' ? '/dashboard' : `/dashboard/${section.id}`} className={activeSection === section.id ? 'is-active' : ''} onClick={(event) => { event.preventDefault(); navigateSection(section.id); }} aria-current={activeSection === section.id ? 'page' : undefined}><Icon size={15} /><span>{section.label}</span>{activeSection === section.id && <ChevronRight size={14} />}</a>; })}</div>)}
         </nav>
-        <div className="dashboard-sidebar-tools"><Settings2 size={15} /><span>Content management</span><small>Jay Comendador</small></div><div className="dashboard-sidebar-footer"><span className="dashboard-online-dot" /> Supabase connected</div>
+        <div className="dashboard-sidebar-controls">
+          <button type="button" className="dashboard-sidebar-control" onClick={() => setTheme((current) => current === 'dark' ? 'light' : 'dark')} aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}>
+            {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
+            <span>{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span>
+          </button>
+          <button type="button" className="dashboard-sidebar-control" onClick={() => void signOut()}>
+            <LogOut size={15} />
+            <span>Sign out</span>
+          </button>
+        </div>
       </aside>
       <section className="dashboard-main">
         <header className="dashboard-topbar">
           <div><p className="dashboard-eyebrow">ADMIN / {activeSectionTitle.toUpperCase()}</p><h1>{activeSectionTitle}</h1></div>
-          <div className="dashboard-top-actions">
-            <a className="dashboard-visit-link" href="/" target="_blank" rel="noreferrer">View site <ArrowUpRight size={14} /></a>
-            <button type="button" className="dashboard-secondary-button" onClick={() => void signOut()}><LogOut size={15} /> Sign out</button>
-          </div>
         </header>
         <div className="dashboard-content">
           <div className="dashboard-savebar">
             <div className={`dashboard-save-state${hasChanges ? ' is-dirty' : ''}`}>
               <span className="dashboard-online-dot" />
-              {isSaving ? 'Saving changes…' : hasChanges ? 'Unsaved changes' : 'All changes saved'}
+              {isSaving ? 'Saving changes…' : saveError ? 'Save failed' : hasChanges ? 'Unsaved changes' : 'All changes saved'}
             </div>
             <div className="dashboard-save-actions">
-              {hasChanges && <button type="button" className="dashboard-secondary-button" onClick={() => { setDraft(structuredClone(content!)); setSaveMessage(''); setErrorMessage(''); }}><RotateCcw size={14} /> Discard</button>}
-              <button type="button" className="dashboard-save-button" disabled={!hasChanges || isSaving} onClick={() => void save()}>{isSaving ? <LoaderCircle className="dashboard-spinner" size={15} /> : <Save size={15} />}{isSaving ? 'Saving' : 'Save changes'}</button>
+              {hasChanges && <button type="button" className="dashboard-secondary-button" disabled={isSaving} onClick={() => { setDraft(structuredClone(content!)); setSaveError(''); }}><RotateCcw size={14} /> Discard</button>}
+              {saveError && <span className="dashboard-save-error" role="alert" title={saveError}>Save failed. Try again.</span>}
+              <button type="button" className="dashboard-save-button" disabled={!hasChanges || isSaving} onClick={() => void save()}><Save size={14} /> {isSaving ? 'Saving…' : saveError ? 'Retry save' : 'Save changes'}</button>
             </div>
           </div>
-          {saveMessage && <p className="dashboard-feedback is-success" role="status"><Check size={15} />{saveMessage}</p>}
-          {errorMessage && <p className="dashboard-feedback is-error" role="alert"><CircleAlert size={15} />{errorMessage}</p>}
           {sectionContent()}
         </div>
       </section>
