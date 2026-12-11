@@ -891,7 +891,7 @@ html{scroll-padding-top:76px}
 .portfolio-page .project-preview{flex:0 0 118px;width:100%;height:118px;min-height:118px}
 .portfolio-page .project-text-copy{min-width:0;padding:13px 14px 3px}
 .portfolio-page .project-text-heading h3{font-size:15px;line-height:1.25}
-.portfolio-page .project-text-copy p{display:-webkit-box;overflow:hidden;-webkit-line-clamp:2;-webkit-box-orient:vertical;min-height:0;margin-top:6px;font-size:11px;line-height:1.45}
+.portfolio-page .project-text-copy p{display:-webkit-box;overflow:hidden;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;min-height:0;margin-top:6px;font-size:11px;line-height:1.45}
 .portfolio-page .project-text-copy small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:7px;font-size:9px}
 .portfolio-page .project-open-label{margin:3px 14px 12px;font-size:10px}
 .portfolio-page .view-all-projects{display:flex;margin:18px auto 0}
@@ -1001,7 +1001,7 @@ html{scroll-padding-top:76px}
 .portfolio-page #works .project-text-heading{display:flex;align-items:center;gap:12px;margin:0 0 9px}
 .portfolio-page #works .project-text-heading h3{margin:0;color:inherit;font-size:clamp(22px,2.5vw,32px);line-height:1.1}
 .portfolio-page #works .project-text-heading>span{flex:0 0 auto;color:#e3ae92;font-size:9px;letter-spacing:.08em;text-transform:uppercase}
-.portfolio-page #works .project-gallery-copy p{display:-webkit-box;overflow:hidden;-webkit-line-clamp:2;-webkit-box-orient:vertical;margin:0;color:#d0cbc5;font-size:13px;line-height:1.5}
+.portfolio-page #works .project-gallery-copy p{display:-webkit-box;overflow:hidden;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;margin:0;color:#d0cbc5;font-size:13px;line-height:1.5}
 .portfolio-page #works .project-gallery-copy small{display:block;overflow:hidden;margin-top:9px;color:#d6a38a;font-size:10px;text-overflow:ellipsis;white-space:nowrap}
 .portfolio-page #works .project-open-label{position:absolute;z-index:2;right:clamp(18px,3vw,34px);bottom:clamp(24px,5vh,48px);display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:40px;margin:0;padding:0 14px;border:1px solid #f3e8df77;border-radius:0;background:#111317cc;color:#f5eee8;font-size:10px;font-weight:700;letter-spacing:.04em;white-space:nowrap;cursor:pointer;transition:background .25s,border-color .25s,color .25s}
 .portfolio-page #works .project-open-label:hover{border-color:#d97757;background:#d97757;color:#fff}
@@ -1694,7 +1694,7 @@ html{scroll-padding-top:76px}
 .portfolio-page #works .project-card-heading{display:flex;align-items:center;gap:8px;min-width:0}
 .portfolio-page #works .project-index{color:#9baa85;font:10px 'IBM Plex Mono',monospace}
 .portfolio-page #works .project-card-heading h3{margin:0;color:#eee;font-size:14px}
-.portfolio-page #works .project-card-description{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;margin:8px 0;color:#a5a6a1;font-size:10px;line-height:1.5}
+.portfolio-page #works .project-card-description{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;margin:8px 0;color:#a5a6a1;font-size:10px;line-height:1.5}
 .portfolio-page #works .project-tech-list{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 11px;padding:0;list-style:none}
 .portfolio-page #works .project-tech-list li{padding:4px 6px;border:1px solid #30312d;border-radius:3px;color:#c4d29d;font-size:8px}
 .portfolio-page #works .project-card-actions{display:flex;gap:8px;margin-top:auto}
@@ -1719,7 +1719,7 @@ html{scroll-padding-top:76px}
 .portfolio-page #works .project-preview{flex:0 0 90px;height:90px;min-height:90px;border-radius:5px;background:#202020}
 .portfolio-page #works .project-gallery-copy{min-height:0;padding:11px 3px 30px}
 .portfolio-page #works .project-text-heading h3{font-size:16px;line-height:1.2}
-.portfolio-page #works .project-gallery-copy p{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-size:11px;line-height:1.4}
+.portfolio-page #works .project-gallery-copy p{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;font-size:11px;line-height:1.4}
 .portfolio-page #works .project-gallery-copy small{overflow:hidden;font-size:9px;text-overflow:ellipsis;white-space:nowrap}
 .portfolio-page #works .project-open-label{right:12px;bottom:10px;font-size:10px}
 @media(max-width:760px){.portfolio-page #works.content-section{padding-block:38px}.portfolio-page #works .projects-shell{width:calc(100% - 36px)!important;padding:16px!important}.portfolio-page #works .projects-heading-row{align-items:flex-end;margin-bottom:16px}.portfolio-page #works .projects-slider-tools{gap:10px}.portfolio-page #works .project-count{font-size:10px}.portfolio-page #works .project-slider-controls{gap:6px}.portfolio-page #works .project-slider-controls button{width:36px;height:36px}.portfolio-page #works .project-text-list{gap:12px}.portfolio-page #works .project-text-row,.portfolio-page #works .project-text-row:hover{flex-basis:calc((100% - 12px)/2)}.portfolio-page #works .project-preview{flex-basis:84px;height:84px;min-height:84px}}
