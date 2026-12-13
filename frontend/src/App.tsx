@@ -4,8 +4,27 @@ import { ArrowLeft, ArrowRight, Atom, Award, Braces, ChevronRight, Code2, Coffee
 import LoginModal from './components/LoginModal/LoginModal';
 import { resolvePortfolioAsset } from './portfolioData';
 import { fetchPortfolioContent, isPortfolioContent } from './lib/portfolio';
+import { recordPortfolioAnalyticsEvent } from './lib/analytics';
 import type { PortfolioContent } from './lib/portfolio';
 import { supabase } from './lib/supabase';
+
+const trackedAnalyticsEvents = new Set<string>();
+
+function trackAnalyticsOnce(key: string, eventType: 'portfolio_view' | 'skills_view') {
+  if (!supabase || trackedAnalyticsEvents.has(key)) return;
+  trackedAnalyticsEvents.add(key);
+  void recordPortfolioAnalyticsEvent(eventType).catch((error: unknown) => {
+    trackedAnalyticsEvents.delete(key);
+    console.error('Unable to record portfolio analytics event.', error);
+  });
+}
+
+function trackProjectView(projectId: string) {
+  if (!supabase || !projectId.trim()) return;
+  void recordPortfolioAnalyticsEvent('project_view', projectId).catch((error: unknown) => {
+    console.error('Unable to record project analytics event.', error);
+  });
+}
 
 const GitHubIcon = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.5a10.5 10.5 0 0 0-3.32 20.46c.52.1.72-.22.72-.5v-1.96c-2.93.64-3.55-1.24-3.55-1.24-.48-1.22-1.17-1.55-1.17-1.55-.96-.65.07-.64.07-.64 1.06.08 1.62 1.09 1.62 1.09.94 1.61 2.47 1.14 3.07.87.1-.68.37-1.14.67-1.4-2.34-.27-4.8-1.17-4.8-5.2 0-1.15.41-2.09 1.08-2.83-.11-.27-.47-1.34.1-2.8 0 0 .88-.28 2.89 1.08A10 10 0 0 1 12 8.14c.9 0 1.8.12 2.64.36 2.01-1.36 2.89-1.08 2.89-1.08.57 1.46.21 2.53.1 2.8.67.74 1.08 1.68 1.08 2.83 0 4.04-2.47 4.92-4.82 5.18.38.33.72.97.72 1.96v2.9c0 .28.19.61.73.5A10.5 10.5 0 0 0 12 1.5Z" /></svg>;
 const FacebookIcon = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.5 21v-8h2.7l.4-3h-3.1V8.1c0-.87.24-1.46 1.5-1.46h1.6V3.96c-.28-.04-1.22-.12-2.32-.12-2.3 0-3.88 1.4-3.88 3.98V10H7.8v3h2.6v8h3.1Z" /></svg>;
@@ -102,6 +121,9 @@ export default function App() {
     document.documentElement.dataset.theme = 'dark';
   }, []);
   useEffect(() => {
+    if (portfolioData) trackAnalyticsOnce('portfolio-view', 'portfolio_view');
+  }, [portfolioData]);
+  useEffect(() => {
     if (!supabase) return undefined;
     const channel = supabase.channel('portfolio-content-live-updates')
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'portfolio_content', filter: 'id=eq.main' }, (payload) => {
@@ -128,12 +150,7 @@ export default function App() {
     });
     const observer = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
-        if (entry.target.matches('.portfolio-page > section[id], .github-activity-section')) {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('is-visible');
-            observer.unobserve(entry.target);
-          }
-        } else entry.target.classList.toggle('is-visible', entry.isIntersecting);
+        entry.target.classList.toggle('is-visible', entry.isIntersecting);
       });
     }, { threshold: 0.08 });
     animatedItems.forEach((item) => observer.observe(item));
@@ -142,6 +159,9 @@ export default function App() {
   useEffect(() => {
   const sections = ['home', 'about', 'services', 'works', 'skills', 'connect'].map((id) => document.getElementById(id)).filter(Boolean);
     const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.target.id === 'skills' && entry.isIntersecting)) {
+        trackAnalyticsOnce('skills-view', 'skills_view');
+      }
       const visible = entries.filter((entry) => entry.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
       if (visible) setActiveSection(visible.target.id);
     }, { rootMargin: '-20% 0px -55% 0px', threshold: [0.05, 0.2, 0.45] });
@@ -150,6 +170,7 @@ export default function App() {
   }, [portfolioData]);
   useEffect(() => {
     if (!selectedProject) return undefined;
+    trackProjectView(selectedProject.id);
     const closeOnEscape = (event) => { if (event.key === 'Escape') setSelectedProject(null); };
     window.addEventListener('keydown', closeOnEscape);
     return () => window.removeEventListener('keydown', closeOnEscape);

@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ChangeEvent } from 'react';
-import { ArrowLeft, Award, BriefcaseBusiness, Check, ChevronRight, CircleAlert, Code2, FolderKanban, LayoutDashboard, LoaderCircle, LogOut, Mail, Moon, Plus, RotateCcw, Save, Sun, Trash2, UserRound, Pencil, X } from 'lucide-react';
+import { ArrowLeft, Award, BriefcaseBusiness, Check, ChevronRight, CircleAlert, Code2, FolderKanban, LayoutDashboard, LoaderCircle, LogOut, Mail, Menu, Moon, Plus, RotateCcw, Save, Sun, Trash2, UserRound, Pencil, X } from 'lucide-react';
 import Swal from 'sweetalert2';
 import LoginModal from './LoginModal/LoginModal';
 import { getProjectStatusCategory, PORTFOLIO_ADMIN_EMAIL, PROJECT_STATUS_CATEGORIES, fetchPortfolioContent, savePortfolioContent } from '../lib/portfolio';
+import { fetchPortfolioAnalytics } from '../lib/analytics';
 import type { PortfolioContent, PortfolioProject, PortfolioService, PortfolioCertificate, PortfolioSocial } from '../lib/portfolio';
+import type { PortfolioAnalyticsRow } from '../lib/analytics';
+import DashboardAnalytics from './DashboardAnalytics';
 import { supabase } from '../lib/supabase';
 
 const sections = [
@@ -214,11 +217,38 @@ function Dashboard() {
   const [editingProjectIndex, setEditingProjectIndex] = useState<number | null>(null);
   const [projectStep, setProjectStep] = useState(0);
   const [skillCategory, setSkillCategory] = useState<SkillCategory>('All');
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [analyticsRows, setAnalyticsRows] = useState<PortfolioAnalyticsRow[]>([]);
+  const [analyticsLoading, setAnalyticsLoading] = useState(true);
+  const [analyticsError, setAnalyticsError] = useState('');
+  const [analyticsRetry, setAnalyticsRetry] = useState(0);
 
   useEffect(() => {
     const syncRoute = () => setActiveSection(sectionFromPath());
     window.addEventListener('popstate', syncRoute);
     return () => window.removeEventListener('popstate', syncRoute);
+  }, []);
+
+  useEffect(() => {
+    if (!sidebarOpen) return undefined;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setSidebarOpen(false);
+    };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [sidebarOpen]);
+
+  useEffect(() => {
+    const closeDrawerAtDesktop = () => {
+      if (window.innerWidth > 680) setSidebarOpen(false);
+    };
+    window.addEventListener('resize', closeDrawerAtDesktop);
+    return () => window.removeEventListener('resize', closeDrawerAtDesktop);
   }, []);
 
   const navigateSection = (section: SectionId) => {
@@ -227,6 +257,7 @@ function Dashboard() {
     const destination = section === 'overview' ? '/dashboard' : `/dashboard/${section}`;
     if (window.location.pathname !== destination) window.history.pushState({}, '', destination);
     setActiveSection(section);
+    setSidebarOpen(false);
   };
 
   useEffect(() => {
@@ -266,6 +297,28 @@ function Dashboard() {
     void load();
     return () => { active = false; };
   }, [retry]);
+
+  useEffect(() => {
+    if (status !== 'ready') return undefined;
+    let active = true;
+    const since = new Date();
+    since.setUTCHours(0, 0, 0, 0);
+    since.setUTCDate(since.getUTCDate() - 29);
+    void fetchPortfolioAnalytics(since.toISOString())
+      .then((rows) => {
+        if (active) setAnalyticsRows(rows);
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setAnalyticsRows([]);
+          setAnalyticsError(error instanceof Error ? error.message : 'Unable to load analytics.');
+        }
+      })
+      .finally(() => {
+        if (active) setAnalyticsLoading(false);
+      });
+    return () => { active = false; };
+  }, [status, analyticsRetry]);
 
   const hasChanges = useMemo(
     () => Boolean(content && draft && JSON.stringify(content) !== JSON.stringify(draft)),
@@ -389,7 +442,18 @@ function Dashboard() {
             <div><span>Certificates</span><strong>{draft.certificates.length}</strong><small>Published achievements</small></div>
             <div><span>Skills</span><strong>{draft.skills.frontend.length + draft.skills.backend.length + Object.keys(draft.skills.programmingLanguages).length + draft.skills.fullStack.length + draft.skills.tools.length}</strong><small>Across five categories</small></div>
           </div>
-          <div className="dashboard-overview-note"><Check size={18} /><p><strong>Public site is connected.</strong> Saved edits are immediately available to visitors.</p></div>
+          <DashboardAnalytics
+            rows={analyticsRows}
+            skills={draft.skills}
+            projects={draft.projects}
+            loading={analyticsLoading}
+            error={analyticsError}
+            onRetry={() => {
+              setAnalyticsError('');
+              setAnalyticsLoading(true);
+              setAnalyticsRetry((count) => count + 1);
+            }}
+          />
           <button type="button" className="dashboard-inline-link" onClick={() => navigateSection('profile')}>Edit profile <ChevronRight size={15} /></button>
         </div>
       );
@@ -543,7 +607,8 @@ function Dashboard() {
 
   return (
     <main className={`portfolio-dashboard${theme === 'light' ? ' theme-light' : ''}`}>
-      <aside className="dashboard-sidebar">
+      {sidebarOpen && <div className="dashboard-drawer-backdrop" onClick={() => setSidebarOpen(false)} aria-hidden="true" />}
+      <aside id="dashboard-sidebar" className={`dashboard-sidebar${sidebarOpen ? ' is-open' : ''}`} aria-label="Dashboard navigation">
         <a href="/" className="dashboard-brand"><span className="dashboard-brand-mark">JC</span><span>Portfolio<span>CONTROL ROOM</span></span></a>
         <nav className="dashboard-nav" aria-label="Dashboard sections">
           {['WORKSPACE', 'PORTFOLIO', 'SETTINGS'].map((group) => <div className="dashboard-nav-group" key={group}><div className="dashboard-sidebar-label">{group}</div>{sections.filter((section) => section.group === group).map((section) => { const Icon = section.icon; return <a key={section.id} href={section.id === 'overview' ? '/dashboard' : `/dashboard/${section.id}`} className={activeSection === section.id ? 'is-active' : ''} onClick={(event) => { event.preventDefault(); navigateSection(section.id); }} aria-current={activeSection === section.id ? 'page' : undefined}><Icon size={15} /><span>{section.label}</span>{activeSection === section.id && <ChevronRight size={14} />}</a>; })}</div>)}
@@ -559,9 +624,12 @@ function Dashboard() {
           </button>
         </div>
       </aside>
-      <section className="dashboard-main">
+      <section className={`dashboard-main${sidebarOpen ? ' is-drawer-open' : ''}`}>
         <header className="dashboard-topbar">
           <div><p className="dashboard-eyebrow">ADMIN / {activeSectionTitle.toUpperCase()}</p><h1>{activeSectionTitle}</h1></div>
+          <button type="button" className="dashboard-hamburger" onClick={() => setSidebarOpen(!sidebarOpen)} aria-label={sidebarOpen ? 'Close navigation' : 'Open navigation'} aria-expanded={sidebarOpen} aria-controls="dashboard-sidebar">
+            {sidebarOpen ? <X size={20} /> : <Menu size={20} />}
+          </button>
         </header>
         <div className="dashboard-content">
           <div className="dashboard-savebar">
